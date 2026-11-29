@@ -346,7 +346,8 @@
       regions.forEach((r, i) => {
         const key = String(r.bubble_id || r.id || i + 1);
         const regionId = String(r.id || i + 1);
-        const translated = String(byId.get(regionId) || "").trim();
+        // Translation output is grouped by bubble_id, not the OCR line's numeric id.
+        const translated = String(byId.get(key) || byId.get(regionId) || "").trim();
         if (!balloons.has(key)) {
           balloons.set(key, {
             ...r,
