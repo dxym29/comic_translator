@@ -210,7 +210,11 @@ def _build_story_profile(project_id: str, project: dict, pages: list[dict]) -> d
         raise ValueError("Set GEMINI_API_KEY before AI book analysis.")
     from .ocr import recognize_image
     samples, image_parts = [], []
-    for page in pages[:3]:
+    sample_indexes = sorted(set([0, 1, 2, len(pages) // 2, len(pages) - 1]))
+    for sample_index in sample_indexes:
+        if sample_index < 0 or sample_index >= len(pages):
+            continue
+        page = pages[sample_index]
         path = Path(str(page.get("image_path", "")))
         if not path.is_file():
             continue
@@ -227,7 +231,7 @@ def _build_story_profile(project_id: str, project: dict, pages: list[dict]) -> d
     if not image_parts:
         raise ValueError("No readable comic pages are available for book analysis.")
     prompt = (
-        "You are a senior comic series editor and localization continuity analyst. Analyze these sample pages "
+        "You are a senior comic series editor and localization continuity analyst. Analyze these representative sample pages "
         "as one ongoing book. Infer only evidence-supported details; mark uncertain details unknown. Return JSON "
         "with genre, premise, world_setting, tone, narration_style, dialogue_style, humor_style, "
         "character_relationships (array), character_voice_notes (array of {name,voice,relationship}), "
