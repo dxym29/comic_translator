@@ -169,3 +169,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .manual-settings-grid input[type=color]{height:36px;padding:3px}
 @media(max-width:900px){.manual-text-list{grid-template-columns:1fr}.manual-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.manual-settings-grid{grid-template-columns:1fr}.zoom-viewport{max-height:420px}}
+
+
+.bubble-geometry-editor{margin-top:14px;border:1px solid #3b414d;border-radius:8px;background:#141820}
+.bubble-geometry-editor summary{padding:11px 12px;color:#e0c18c;font-size:11px;cursor:pointer}
+.bubble-geometry-editor[open] summary{border-bottom:1px solid #343b47}
+.bubble-geometry-editor>.settings-hint{padding:10px 12px 0}
+.bubble-geometry-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;max-height:360px;overflow:auto}
+.bubble-geometry-card{min-width:0;padding:9px;border:1px solid #343b47;border-radius:7px;background:#1b2029}
+.bubble-geometry-card>strong{display:block;margin-bottom:8px;font-size:10px;color:#d9b77e;overflow-wrap:anywhere}
+.bubble-geometry-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bubble-geometry-fields label{display:grid;gap:4px;color:#9299a5;font-size:9px}
+.bubble-geometry-fields input{width:100%;min-width:0;background:#10141b;color:#f0f2f5;border:1px solid #3b4350;border-radius:5px;padding:6px;font-size:10px}
+@media(max-width:900px){.bubble-geometry-list{grid-template-columns:1fr}}
