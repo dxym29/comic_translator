@@ -135,6 +135,18 @@ def project_image(project_id: str, path: str):
         raise HTTPException(status_code=404, detail="Project image not found")
     return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")
 
+@app.get("/api/v1/fonts")
+def installed_fonts():
+    try:
+        from PySide6.QtGui import QFontDatabase
+        from .typesetting import initialize_text_renderer
+        initialize_text_renderer()
+        families = sorted(set(QFontDatabase.families()), key=str.casefold)
+        return {"fonts": families}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Could not list installed fonts: {exc}") from exc
+
+
 @app.get("/api/v1/projects/{project_id}")
 def project_detail(project_id: str):
     project = get_project(project_id)
