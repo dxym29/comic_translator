@@ -126,6 +126,97 @@
       empty.textContent = "Preview မဖွင့်နိုင်ပါ — " + error.message;
     }
   }
+  const zoomLevels = { input: 1, output: 1 };
+  function setZoom(target, value) {
+    zoomLevels[target] = Math.max(0.25, Math.min(4, value));
+    const image = $(target === "input" ? "pipeline-input-image" : "pipeline-output-image");
+    image.style.transform = "scale(" + zoomLevels[target] + ")";
+    $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
+  }
+  function renderManualEditors() {
+    let output = {};
+    try { output = parseEditor("pipeline-output"); } catch {}
+    const extractPanel = $("extract-text-panel");
+    const translationPanel = $("translation-text-panel");
+    const typesetPanel = $("typeset-settings-panel");
+    extractPanel.hidden = current !== "extract";
+    translationPanel.hidden = current !== "translate";
+    typesetPanel.hidden = current !== "typeset";
+    if (current === "extract") {
+      const regions = Array.isArray(output.regions) ? output.regions : [];
+      const host = $("extract-text-editor");
+      host.replaceChildren();
+      if (!regions.length) host.textContent = "OCR ရလဒ်မရှိသေးပါ။ အဆင့် ၁ ကို Run လုပ်ပါ။";
+      regions.forEach((region, index) => {
+        const wrap = document.createElement("label");
+        wrap.className = "manual-text-row";
+        const title = document.createElement("span");
+        title.textContent = "စာသား " + (index + 1) + " · " + (region.kind || "region");
+        const area = document.createElement("textarea");
+        area.value = region.text || "";
+        area.rows = 2;
+        area.addEventListener("input", () => {
+          regions[index].text = area.value;
+          $("pipeline-output").value = json(output);
+        });
+        wrap.append(title, area);
+        host.append(wrap);
+      });
+    }
+    if (current === "translate") {
+      const translations = Array.isArray(output.translations) ? output.translations : [];
+      const host = $("translation-text-editor");
+      host.replaceChildren();
+      if (!translations.length) host.textContent = "ဘာသာပြန်ရလဒ် မရှိသေးပါ။ အဆင့် ၃ ကို Run လုပ်ပါ။";
+      translations.forEach((entry, index) => {
+        const wrap = document.createElement("label");
+        wrap.className = "manual-text-row";
+        const title = document.createElement("span");
+        title.textContent = "ဘာသာပြန် " + (index + 1) + " · ID " + (entry.id || index + 1);
+        const area = document.createElement("textarea");
+        area.value = entry.text || "";
+        area.rows = 3;
+        area.addEventListener("input", () => {
+          translations[index].text = area.value;
+          $("pipeline-output").value = json(output);
+        });
+        wrap.append(title, area);
+        host.append(wrap);
+      });
+    }
+  }
+  function applyTypesetSettings() {
+    if (current !== "typeset") return;
+    try {
+      const input = parseEditor("pipeline-input");
+      input.font_family = $("typeset-font-family").value;
+      input.font_size = Number($("typeset-font-size").value) || 42;
+      input.style = $("typeset-style").value;
+      input.alignment = $("typeset-alignment").value;
+      input.padding_ratio = (Number($("typeset-padding").value) || 7) / 100;
+      input.line_spacing = (Number($("typeset-line-spacing").value) || 100) / 100;
+      input.outline_width = Number($("typeset-outline-width").value) || 0;
+      input.text_color = $("typeset-text-color").value;
+      input.outline_color = $("typeset-outline-color").value;
+      $("pipeline-input").value = json(input);
+    } catch (error) { message(error.message, true); }
+  }
+  async function loadSystemFonts() {
+    try {
+      const result = await request("/api/v1/fonts");
+      const select = $("typeset-font-family");
+      const currentFont = select.value;
+      select.replaceChildren();
+      (result.fonts || []).forEach(family => {
+        const option = document.createElement("option");
+        option.value = family;
+        option.textContent = family;
+        select.append(option);
+      });
+      if ([...select.options].some(option => option.value === currentFont)) select.value = currentFont;
+      else if ([...select.options].some(option => option.value === "Noto Sans Myanmar")) select.value = "Noto Sans Myanmar";
+    } catch (error) { message("System Font စာရင်းမရပါ — " + error.message, true); }
+  }
   function updatePreviews() {
     let input = {}, output = {};
     try { input = parseEditor("pipeline-input"); } catch {}
@@ -137,6 +228,7 @@
     if (!outPath && current === "remove") outPath = source;
     setPreview("pipeline-input-image", "pipeline-input-empty", inPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "ဒီအဆင့်ရဲ့ ရလဒ် မရှိသေးပါ");
+    renderManualEditors();
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
@@ -145,7 +237,7 @@
       image_path: history.extract?.output?.image_path || source,
       regions: history.extract?.output?.regions || [],
       model: $("inpainting-model")?.value || "lama_manga",
-      padding_ratio: 0.04
+      padding_ratio: Number($("mask-padding")?.value || 0.04)
     };
     if (stage === "translate") return {
       regions: (history.extract?.output?.regions || []).map((r, i) => ({ ...r, id: r.id || String(i + 1) }))
@@ -175,7 +267,13 @@
         regions: [...balloons.values()],
         font_family: window.__comicSelectedProject?.font_family || "Noto Sans Myanmar",
         style: window.__comicSelectedProject?.typesetting_style || "original_bubble",
-        font_size: 42
+        font_size: 42,
+        alignment: "center",
+        padding_ratio: 0.07,
+        line_spacing: 1.0,
+        outline_width: 2,
+        text_color: "#171717",
+        outline_color: "#ffffff"
       };
     }
     return {};
@@ -217,6 +315,20 @@
     if (model) {
       model.closest("label").hidden = current !== "remove";
       model.value = (item.input || {}).model || "lama_manga";
+      const padding = $("mask-padding");
+      if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.04);
+    }
+    if (current === "typeset") {
+      const settings = item.input || defaultInput("typeset");
+      $("typeset-font-family").value = settings.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar";
+      $("typeset-font-size").value = settings.font_size || 42;
+      $("typeset-style").value = settings.style || window.__comicSelectedProject?.typesetting_style || "original_bubble";
+      $("typeset-alignment").value = settings.alignment || "center";
+      $("typeset-padding").value = Math.round((settings.padding_ratio ?? 0.07) * 100);
+      $("typeset-line-spacing").value = Math.round((settings.line_spacing ?? 1) * 100);
+      $("typeset-outline-width").value = settings.outline_width ?? 2;
+      $("typeset-text-color").value = settings.text_color || "#171717";
+      $("typeset-outline-color").value = settings.outline_color || "#ffffff";
     }
     renderStages();
     updatePreviews();
@@ -510,6 +622,33 @@
     paused = false;
     message("လက်ရှိလုပ်ဆောင်နေတဲ့ အဆင့်ပြီးတာနဲ့ ရပ်ပါမယ်။");
   });
+  document.querySelectorAll("[data-zoom]").forEach(button => button.addEventListener("click", () => {
+    const target = button.dataset.target;
+    const currentZoom = zoomLevels[target] || 1;
+    if (button.dataset.zoom === "in") setZoom(target, currentZoom + 0.25);
+    else if (button.dataset.zoom === "out") setZoom(target, currentZoom - 0.25);
+    else setZoom(target, 1);
+  }));
+  ["input", "output"].forEach(target => {
+    const viewport = $(target + "-zoom-viewport");
+    viewport.addEventListener("wheel", event => {
+      if (!event.ctrlKey && !event.shiftKey) return;
+      event.preventDefault();
+      setZoom(target, zoomLevels[target] + (event.deltaY < 0 ? 0.1 : -0.1));
+    }, { passive: false });
+  });
+  $("mask-padding").addEventListener("change", () => {
+    if (current !== "remove") return;
+    try {
+      const input = parseEditor("pipeline-input");
+      input.padding_ratio = Number($("mask-padding").value);
+      $("pipeline-input").value = json(input);
+    } catch (error) { message(error.message, true); }
+  });
+  ["typeset-font-family","typeset-font-size","typeset-style","typeset-alignment","typeset-padding","typeset-line-spacing","typeset-outline-width","typeset-text-color","typeset-outline-color"].forEach(id => {
+    $(id).addEventListener("input", applyTypesetSettings);
+    $(id).addEventListener("change", applyTypesetSettings);
+  });
   $("inpainting-model").addEventListener("change", () => {
     if (current !== "remove") return;
     try {
@@ -522,5 +661,6 @@
   $("pipeline-output").addEventListener("input", updatePreviews);
   $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
   window.comicPipeline = { reload, selectStage, changePage };
+  loadSystemFonts();
   renderStages();
 })();
