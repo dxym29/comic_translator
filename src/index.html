@@ -72,7 +72,8 @@
             <small id="export-destination-label">Default: Project folder</small>
             <button id="show-export-location" class="secondary-button" type="button" hidden>သိမ်းထားသော Folder ဖွင့်ရန်</button>
           </div>
-          <label class="engine-select-label">စာသားဖယ်ရှားမော်ဒယ်<select id="inpainting-model"><option value="lama_manga">LaMa Manga</option><option value="aot_gan">AOT-GAN</option></select></label>
+          <label class="engine-select-label">စာသားဖယ်ရှားမော်ဒယ်<select id="inpainting-model"><option value="lama_manga">LaMa Manga (AI)</option><option value="aot_gan">AOT-GAN (AI)</option><option value="opencv_telea">OpenCV Telea (CPU)</option><option value="opencv_ns">OpenCV Navier-Stokes (CPU)</option></select></label>
+          <label class="engine-select-label">Mask အပိုချဲ့မှု<select id="mask-padding"><option value="0.02">2% · အနည်းဆုံး</option><option value="0.04" selected>4% · ပုံမှန်</option><option value="0.06">6% · အလယ်အလတ်</option><option value="0.08">8% · ပိုကျယ်</option></select></label>
           <label class="chapter-label">Chapter ID <input id="pipeline-chapter" value="chapter-1"></label>
         </div>
 
@@ -99,9 +100,26 @@
           </div>
           <div class="stage-main">
             <div class="pipeline-image-previews">
-              <div><strong>မူရင်း / Input Preview</strong><img id="pipeline-input-image" alt="Input page preview" hidden><p id="pipeline-input-empty" class="preview-empty">ပုံမရှိသေးပါ</p></div>
-              <div><strong>ရလဒ် / Output Preview</strong><img id="pipeline-output-image" alt="Output page preview" hidden><p id="pipeline-output-empty" class="preview-empty">အဆင့်မလုပ်ရသေးပါ</p></div>
+              <div><strong>မူရင်း / Input Preview</strong><div class="zoom-tools"><button type="button" data-zoom="out" data-target="input">−</button><button type="button" data-zoom="reset" data-target="input">Fit</button><button type="button" data-zoom="in" data-target="input">＋</button><span id="input-zoom-label">100%</span></div><div class="zoom-viewport" id="input-zoom-viewport"><img id="pipeline-input-image" alt="Input page preview" hidden><p id="pipeline-input-empty" class="preview-empty">ပုံမရှိသေးပါ</p></div></div>
+              <div><strong>ရလဒ် / Output Preview</strong><div class="zoom-tools"><button type="button" data-zoom="out" data-target="output">−</button><button type="button" data-zoom="reset" data-target="output">Fit</button><button type="button" data-zoom="in" data-target="output">＋</button><span id="output-zoom-label">100%</span></div><div class="zoom-viewport" id="output-zoom-viewport"><img id="pipeline-output-image" alt="Output page preview" hidden><p id="pipeline-output-empty" class="preview-empty">အဆင့်မလုပ်ရသေးပါ</p></div></div>
             </div>
+            <section id="extract-text-panel" class="manual-text-panel" hidden><h3>အဆင့် ၁ · တွေ့ရှိသော မူရင်းစာသားများ</h3><p>OCR မှာ မှားနေတဲ့စာသားကို ဒီနေရာမှာ တိုက်ရိုက်ပြင်ပြီး “ပြင်ဆင်ချက် သိမ်းရန်” ကိုနှိပ်ပါ။</p><div id="extract-text-editor" class="manual-text-list"></div></section>
+            <section id="translation-text-panel" class="manual-text-panel" hidden><h3>အဆင့် ၃ · မြန်မာဘာသာပြန်ရလဒ်</h3><p>ဘာသာပြန်စာသားကို တစ်ခုချင်းစီ ပြင်နိုင်ပါတယ်။ ပြီးရင် “ပြင်ဆင်ချက် သိမ်းရန်” ကိုနှိပ်ပါ။</p><div id="translation-text-editor" class="manual-text-list"></div></section>
+            <section id="typeset-settings-panel" class="manual-settings-panel" hidden>
+              <h3>အဆင့် ၄ · စာလုံးထည့်သွင်းမှု Manual Settings</h3>
+              <div class="manual-settings-grid">
+                <label>System Font<select id="typeset-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label>
+                <label>Font Size (px)<input id="typeset-font-size" type="number" min="14" max="120" step="1" value="42"></label>
+                <label>စာသားပုံစံ<select id="typeset-style"><option value="original_bubble">Original Bubble</option><option value="professional">Professional</option></select></label>
+                <label>Text Alignment<select id="typeset-alignment"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label>
+                <label>Bubble Padding (%)<input id="typeset-padding" type="number" min="0" max="25" step="1" value="7"></label>
+                <label>Line Spacing (%)<input id="typeset-line-spacing" type="number" min="80" max="180" step="5" value="100"></label>
+                <label>Outline Width (px)<input id="typeset-outline-width" type="number" min="0" max="8" step="1" value="2"></label>
+                <label>Text Color<input id="typeset-text-color" type="color" value="#171717"></label>
+                <label>Outline Color<input id="typeset-outline-color" type="color" value="#ffffff"></label>
+              </div>
+              <p class="settings-hint">Font စာရင်းမှာ Windows မှာ install လုပ်ထားတဲ့ font များကို ဖော်ပြပေးမယ်။ Setting ပြောင်းပြီး Run လုပ်ပါ။</p>
+            </section>
             <p id="pipeline-message" class="ocr-message">EPUB / ZIP / ပုံ Import လုပ်ပြီးနောက် Auto Run သို့မဟုတ် Manual ကိုရွေးနိုင်ပါတယ်။</p>
             <a id="export-download" class="file-download" hidden>ပြီးဆုံးသောဖိုင် Download</a>
             <section class="auto-run-log-panel"><div class="auto-run-log-heading"><strong>Auto Run Log</strong><button id="clear-auto-log" class="secondary-button" type="button">Clear Log</button></div><pre id="auto-run-log" role="log" aria-live="polite">Auto Run မစရသေးပါ။</pre></section>
