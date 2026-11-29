@@ -19,7 +19,7 @@ def _iter_mask_regions(regions: list[dict]):
 def build_text_mask(
     image_shape: tuple[int, ...],
     regions: list[dict],
-    padding_ratio: float = 0.12,
+    padding_ratio: float = 0.04,
 ) -> np.ndarray:
     height, width = image_shape[:2]
     mask = np.zeros((height, width), dtype=np.uint8)
