@@ -143,21 +143,6 @@ async def installed_fonts():
         initialize_text_renderer()
         families = set(QFontDatabase().families())
         families.update({"Noto Sans Myanmar", "Pyidaungsu", "Padauk"})
-        try:
-            import winreg
-            registry = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts")
-            index = 0
-            while True:
-                try:
-                    display_name, filename, _ = winreg.EnumValue(registry, index)
-                    index += 1
-                    if str(filename).lower().endswith((".ttf", ".otf", ".ttc")):
-                        families.add(str(display_name).split(" (")[0].strip() or Path(str(filename)).stem)
-                except OSError:
-                    break
-        except Exception:
-            pass
         return {"fonts": sorted(families, key=str.casefold)}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Could not list installed fonts: {exc}") from exc
