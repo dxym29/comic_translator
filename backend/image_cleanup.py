@@ -81,7 +81,7 @@ def build_speech_text_mask(
         rx2, ry2 = min(width, x2 + margin_x), min(height, y2 + margin_y)
         context = image[ry1:ry2, rx1:rx2]
         hsv = cv2.cvtColor(context, cv2.COLOR_BGR2HSV)
-        light_neutral = (context[:, :, 0] if False else hsv[:, :, 2] >= 178) & (hsv[:, :, 1] <= 85)
+        light_neutral = (hsv[:, :, 2] >= 178) & (hsv[:, :, 1] <= 85)
         if float(np.count_nonzero(light_neutral)) / max(1, light_neutral.size) < 0.48:
             continue
 
