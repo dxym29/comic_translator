@@ -136,7 +136,7 @@ def project_image(project_id: str, path: str):
     return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")
 
 @app.get("/api/v1/fonts")
-def installed_fonts():
+async def installed_fonts():
     try:
         from PySide6.QtGui import QFontDatabase
         from .typesetting import initialize_text_renderer
