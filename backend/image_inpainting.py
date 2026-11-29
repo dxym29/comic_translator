@@ -149,7 +149,7 @@ def _run_aot_gan(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
-                       padding_ratio: float = 0.18, model_name: str = "lama_manga") -> dict[str, Any]:
+                       padding_ratio: float = 0.04, model_name: str = "lama_manga") -> dict[str, Any]:
     source = Path(image_path).expanduser()
     if not source.is_file():
         raise ValueError("remove stage requires a valid image_path")
@@ -178,10 +178,12 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
         "model": model_name,
         "width": int(rgb.shape[1]),
         "height": int(rgb.shape[0]),
+        "mask_coverage_percent": round(float(np.count_nonzero(mask)) * 100.0 / float(mask.size), 3),
+        "outside_mask_preserved": bool(np.array_equal(result[mask == 0], rgb[mask == 0])),
     }
 
 
 def inpaint_with_lama(image_path: str, regions: list[dict], output_path: str,
-                      padding_ratio: float = 0.18) -> dict[str, Any]:
+                      padding_ratio: float = 0.04) -> dict[str, Any]:
     """Backward-compatible alias for the manga-finetuned LaMa engine."""
     return inpaint_with_model(image_path, regions, output_path, padding_ratio, "lama_manga")
