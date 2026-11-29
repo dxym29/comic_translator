@@ -179,7 +179,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
             chosen = QFont(family_name)
             chosen.setPixelSize(14)
 
-        chosen.setStretch(max(50, min(150, int(100 / max(0.8, min(1.8, line_spacing))))))
+        chosen.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, (max(0.8, min(1.8, line_spacing)) - 1.0) * 2.0)
         painter.setFont(chosen)
         if style == "professional" and outline_width > 0:
             painter.setPen(QPen(QColor(outline_color), max(0, min(8, outline_width))))
