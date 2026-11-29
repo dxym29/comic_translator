@@ -143,7 +143,7 @@
       image_path: history.extract?.output?.image_path || source,
       regions: history.extract?.output?.regions || [],
       model: $("inpainting-model")?.value || "lama_manga",
-      padding_ratio: 0.18
+      padding_ratio: 0.04
     };
     if (stage === "translate") return {
       regions: (history.extract?.output?.regions || []).map((r, i) => ({ ...r, id: r.id || String(i + 1) }))
