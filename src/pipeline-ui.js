@@ -117,6 +117,7 @@
       if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
       image.dataset.previewObjectUrl = objectUrl;
       image.src = objectUrl;
+      image.onload = () => { if (imageId === "pipeline-input-image") renderDraggableBubbles(); };
       image.style.width = (100 * (zoomLevels[imageId.includes("input") ? "input" : "output"] || 1)) + "%";
       image.hidden = false;
       empty.hidden = true;
@@ -186,6 +187,59 @@
         host.append(wrap);
       });
     }
+  }
+  function renderDraggableBubbles() {
+    const overlay = $("typeset-drag-overlay"), image = $("pipeline-input-image");
+    if (!overlay || !image) return;
+    overlay.replaceChildren();
+    if (current !== "typeset" || !image.naturalWidth || !image.clientWidth) {
+      overlay.hidden = true; return;
+    }
+    let input = {};
+    try { input = parseEditor("pipeline-input"); } catch {}
+    const regions = Array.isArray(input.regions) ? input.regions : [];
+    if (!regions.length) { overlay.hidden = true; return; }
+    const scale = image.clientWidth / image.naturalWidth;
+    overlay.style.width = image.clientWidth + "px";
+    overlay.style.height = image.clientHeight + "px";
+    overlay.hidden = false;
+    regions.forEach(region => {
+      if (!region.translated_text) return;
+      const box = document.createElement("div");
+      box.className = "typeset-drag-box";
+      box.textContent = region.translated_text;
+      box.title = "Drag ဆွဲပြီး bubble ထဲ နေရာချပါ";
+      box.style.left = (Number(region.x || 0) * scale) + "px";
+      box.style.top = (Number(region.y || 0) * scale) + "px";
+      box.style.width = Math.max(24, Number(region.width || 0) * scale) + "px";
+      box.style.height = Math.max(22, Number(region.height || 0) * scale) + "px";
+      box.style.fontFamily = $("typeset-font-family")?.value || "Noto Sans Myanmar";
+      box.style.fontSize = Math.max(9, Math.min(22, Number($("typeset-font-size")?.value || 42) * scale * 0.62)) + "px";
+      box.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        box.setPointerCapture(event.pointerId);
+        const sx = event.clientX, sy = event.clientY;
+        const ox = Number(region.x || 0), oy = Number(region.y || 0);
+        const move = e => {
+          region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
+          region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
+          box.style.left = (region.x * scale) + "px";
+          box.style.top = (region.y * scale) + "px";
+        };
+        const finish = () => {
+          box.removeEventListener("pointermove", move);
+          box.removeEventListener("pointerup", finish);
+          box.removeEventListener("pointercancel", finish);
+          $("pipeline-input").value = json(input);
+          renderBubbleGeometry();
+        };
+        box.addEventListener("pointermove", move);
+        box.addEventListener("pointerup", finish);
+        box.addEventListener("pointercancel", finish);
+      });
+      overlay.append(box);
+    });
   }
   function renderBubbleGeometry() {
     const host = $("bubble-geometry-list");
@@ -269,7 +323,7 @@
     setPreview("pipeline-input-image", "pipeline-input-empty", inPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "ဒီအဆင့်ရဲ့ ရလဒ် မရှိသေးပါ");
     renderManualEditors();
-    if (current === "typeset") renderBubbleGeometry();
+    if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
@@ -379,7 +433,7 @@
     }
     renderStages();
     updatePreviews();
-    if (current === "typeset") renderBubbleGeometry();
+    if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); }
     updatePageNavigation();
   }
   async function selectStage(stage) {
@@ -476,7 +530,7 @@
     running = true; paused = false; stopRequested = false;
     renderedPages = [];
     $("auto-run-log").textContent = "";
-    addAutoLog("INFO", "Auto Run စတင်သည်။ စာမျက်နှာ " + pages.length + " ခု။ Error တက်ပါက ထိုစာမျက်နှာကို skip လုပ်ပြီး ဆက်လက်လုပ်ဆောင်မည်။");
+    addAutoLog("INFO", "Auto Run စတင်သည်။ စာမျက်နှာ " + pages.length + " ခု။");
     $("pipeline-auto").disabled = true;
     $("pipeline-pause").disabled = false;
     $("pipeline-stop").disabled = false;
@@ -487,6 +541,13 @@
     let failedPages = 0;
     let exported = false;
     try {
+      await waitIfPaused();
+      progress(0, total, "AI က စာအုပ်ရဲ့ genre၊ tone၊ ဇာတ်ကောင်နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်…", "Book Profile", 0);
+      addAutoLog("AI", "စာအုပ်ရဲ့ nature၊ tone၊ character voice နဲ့ continuity ကို အရင်ဖတ်နေသည်။");
+      const profileResult = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
+        "/analyze-book?chapter_id=" + encodeURIComponent(chapter()));
+      addAutoLog("OK", "Book Profile သိမ်းပြီးပါပြီ။ " + (profileResult.model || "AI") + " · " +
+        (profileResult.already_analyzed ? "ရှိပြီးသား profile ကို ပြန်သုံးသည်။" : "အသစ်ဖန်တီးပြီးပါပြီ။"));
       for (let p = 0; p < pages.length; p++) {
         await waitIfPaused();
         pageIndex = p;
@@ -705,7 +766,7 @@
       $("pipeline-input").value = json(input);
     } catch (error) { message(error.message, true); }
   });
-  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") renderBubbleGeometry(); });
+  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); } });
   $("pipeline-output").addEventListener("input", updatePreviews);
   $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
   window.comicPipeline = { reload, selectStage, changePage };
