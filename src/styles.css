@@ -133,3 +133,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .auto-run-log-heading{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #343943;color:#d8dbe2;font-size:11px}
 .auto-run-log-heading .secondary-button{padding:5px 9px;font-size:10px}
 #auto-run-log{margin:0;padding:11px 13px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#aeb7c5;font:10px/1.65 Consolas,monospace}
+
+/* Keep the project library in its own scroll area so the workspace stays reachable */
+.projects-section{min-width:0}
+.project-list{max-height:300px;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:2px 8px 2px 2px;scrollbar-gutter:stable}
+.project-list::-webkit-scrollbar{width:8px}
+.project-list::-webkit-scrollbar-track{background:#14171d;border-radius:8px}
+.project-list::-webkit-scrollbar-thumb{background:#454b57;border:2px solid #14171d;border-radius:8px}
+.project-list::-webkit-scrollbar-thumb:hover{background:#6b7381}
+@media(max-height:760px){.project-list{max-height:240px}}
