@@ -93,7 +93,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
     # First use Windows/Qt's installed system font database. This handles
     # per-user installs and variable-font filenames that do not match a
     # hard-coded .ttf filename.
-    installed = _installed_family(font_family, QFontDatabase)
+    installed = _installed_family(font_family, QFontDatabase())
     font_file = _font_path(font_family)
     if installed:
         family_name = installed
