@@ -469,6 +469,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     raw_translations = translations
     editor_model = ""
     editor_fallback_used = False
+    editor_error = ""
     if translations:
         editor_prompt = (
             "You are the final Myanmar-language comic editor, not the translator. Polish the completed Myanmar "
@@ -480,12 +481,16 @@ def _gemini_translate(data: dict, project: dict) -> dict:
             json.dumps(story_profile, ensure_ascii=False) + "\nLOCKED GLOSSARY:\n" + glossary_text +
             "\nTRANSLATION TO EDIT:\n" + json.dumps(translations, ensure_ascii=False)
         )
-        edited, editor_model, editor_fallback_used = _gemini_call(
-            key, [{"text": editor_prompt}] + image_parts, 0.15)
-        polished = edited.get("translations", [])
-        if isinstance(polished, list):
-            if {str(x.get("id", "")) for x in polished} == {str(x.get("id", "")) for x in translations}:
-                translations = polished
+        try:
+            edited, editor_model, editor_fallback_used = _gemini_call(
+                key, [{"text": editor_prompt}] + image_parts, 0.15)
+            polished = edited.get("translations", [])
+            if isinstance(polished, list):
+                if {str(x.get("id", "")) for x in polished} == {str(x.get("id", "")) for x in translations}:
+                    translations = polished
+        except Exception as exc:
+            # Keep the successful translation if the optional polish call is unavailable.
+            editor_error = f"{type(exc).__name__}: {str(exc)[:500]}"
 
     return {
         "model": model,
@@ -493,6 +498,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "editor_role": "Myanmar comic editor",
         "editor_model": editor_model,
         "editor_fallback_used": editor_fallback_used,
+        "editor_error": editor_error,
         "raw_translations": raw_translations,
         "story_profile_used": bool(story_profile),
         "glossary_model": glossary_model,
