@@ -316,6 +316,7 @@
     const model = $("inpainting-model");
     if (model) {
       model.closest("label").hidden = current !== "remove";
+      $("mask-padding-label").hidden = current !== "remove";
       model.value = (item.input || {}).model || "lama_manga";
       const padding = $("mask-padding");
       if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.04);
