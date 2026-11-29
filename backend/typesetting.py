@@ -167,9 +167,11 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         rect = QRectF(x + inset, y + inset, max(1, w - inset * 2), max(1, h - inset * 2))
         chosen = None
         # Start larger and shrink only as much as needed; avoid unreadable 8px text.
+        letter_spacing = (max(0.8, min(1.8, line_spacing)) - 1.0) * 2.0
         for size in range(max(16, int(font_size)), 13, -1):
             font = QFont(family_name)
             font.setPixelSize(size)
+            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
             metrics = QFontMetricsF(font)
             bounds = metrics.boundingRect(rect, int(flags), text)
             if bounds.width() <= rect.width() + 1 and bounds.height() <= rect.height() + 1:
@@ -179,7 +181,6 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
             chosen = QFont(family_name)
             chosen.setPixelSize(14)
 
-        chosen.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, (max(0.8, min(1.8, line_spacing)) - 1.0) * 2.0)
         painter.setFont(chosen)
         if style == "professional" and outline_width > 0:
             painter.setPen(QPen(QColor(outline_color), max(0, min(8, outline_width))))
