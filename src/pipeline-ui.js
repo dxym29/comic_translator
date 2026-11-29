@@ -116,8 +116,8 @@
       const objectUrl = URL.createObjectURL(blob);
       if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
       image.dataset.previewObjectUrl = objectUrl;
-      image.src = objectUrl;
       image.onload = () => { if (imageId === "pipeline-input-image") renderDraggableBubbles(); };
+      image.src = objectUrl;
       image.style.width = (100 * (zoomLevels[imageId.includes("input") ? "input" : "output"] || 1)) + "%";
       image.hidden = false;
       empty.hidden = true;
