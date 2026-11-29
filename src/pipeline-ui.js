@@ -187,6 +187,43 @@
       });
     }
   }
+  function renderBubbleGeometry() {
+    const host = $("bubble-geometry-list");
+    if (!host) return;
+    let input = {};
+    try { input = parseEditor("pipeline-input"); } catch {}
+    const regions = Array.isArray(input.regions) ? input.regions : [];
+    host.replaceChildren();
+    if (!regions.length) {
+      host.textContent = "Bubble အချက်အလက် မရှိသေးပါ။ အဆင့် ၁ မှ OCR လုပ်ပြီး အဆင့် ၃ ဘာသာပြန်ပါ။";
+      return;
+    }
+    regions.forEach((region, index) => {
+      const card = document.createElement("div");
+      card.className = "bubble-geometry-card";
+      const heading = document.createElement("strong");
+      heading.textContent = "Bubble " + (index + 1) + " · " + (region.bubble_id || region.id || index + 1);
+      const fields = document.createElement("div");
+      fields.className = "bubble-geometry-fields";
+      [["X","x"],["Y","y"],["Width","width"],["Height","height"]].forEach(([label,key]) => {
+        const wrap = document.createElement("label");
+        wrap.textContent = label;
+        const field = document.createElement("input");
+        field.type = "number";
+        field.min = "0";
+        field.step = "1";
+        field.value = Number(region[key] ?? 0);
+        field.addEventListener("change", () => {
+          region[key] = Math.max(0, Math.round(Number(field.value) || 0));
+          $("pipeline-input").value = json(input);
+        });
+        wrap.append(field);
+        fields.append(wrap);
+      });
+      card.append(heading, fields);
+      host.append(card);
+    });
+  }
   function applyTypesetSettings() {
     if (current !== "typeset") return;
     try {
@@ -201,6 +238,7 @@
       input.text_color = $("typeset-text-color").value;
       input.outline_color = $("typeset-outline-color").value;
       $("pipeline-input").value = json(input);
+      renderBubbleGeometry();
     } catch (error) { message(error.message, true); }
   }
   async function loadSystemFonts() {
@@ -231,6 +269,7 @@
     setPreview("pipeline-input-image", "pipeline-input-empty", inPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "ဒီအဆင့်ရဲ့ ရလဒ် မရှိသေးပါ");
     renderManualEditors();
+    if (current === "typeset") renderBubbleGeometry();
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
@@ -251,17 +290,22 @@
       const balloons = new Map();
       regions.forEach((r, i) => {
         const key = String(r.bubble_id || r.id || i + 1);
+        const regionId = String(r.id || i + 1);
+        const translated = String(byId.get(regionId) || "").trim();
         if (!balloons.has(key)) {
           balloons.set(key, {
             ...r,
             id: key,
             bubble_id: key,
-            x: r.bubble_x ?? r.x,
-            y: r.bubble_y ?? r.y,
-            width: r.bubble_width ?? r.width,
-            height: r.bubble_height ?? r.height,
-            translated_text: byId.get(key) || ""
+            x: Number(r.bubble_x ?? r.x),
+            y: Number(r.bubble_y ?? r.y),
+            width: Number(r.bubble_width ?? r.width),
+            height: Number(r.bubble_height ?? r.height),
+            translated_text: translated
           });
+        } else if (translated) {
+          const balloon = balloons.get(key);
+          balloon.translated_text = [balloon.translated_text, translated].filter(Boolean).join("\n");
         }
       });
       return {
@@ -335,6 +379,7 @@
     }
     renderStages();
     updatePreviews();
+    if (current === "typeset") renderBubbleGeometry();
     updatePageNavigation();
   }
   async function selectStage(stage) {
@@ -660,7 +705,7 @@
       $("pipeline-input").value = json(input);
     } catch (error) { message(error.message, true); }
   });
-  $("pipeline-input").addEventListener("input", updatePreviews);
+  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") renderBubbleGeometry(); });
   $("pipeline-output").addEventListener("input", updatePreviews);
   $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
   window.comicPipeline = { reload, selectStage, changePage };
