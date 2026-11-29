@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .image_cleanup import build_text_mask
+from .image_cleanup import build_speech_text_mask, build_text_mask
 from .storage import get_data_dir
 
 
@@ -149,7 +149,7 @@ def _run_aot_gan(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
-                       padding_ratio: float = 0.04, model_name: str = "lama_manga") -> dict[str, Any]:
+                       padding_ratio: float = 0.02, model_name: str = "lama_manga",\n                       removal_mode: str = "speech_text_only") -> dict[str, Any]:
     source = Path(image_path).expanduser()
     if not source.is_file():
         raise ValueError("remove stage requires a valid image_path")
@@ -160,7 +160,7 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
     with Image.open(source) as opened:
         rgb = np.asarray(opened.convert("RGB"))
     image_bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-    mask = build_text_mask(image_bgr.shape, regions, padding_ratio=padding_ratio)
+    if removal_mode == "speech_text_only":\n        mask = build_speech_text_mask(image_bgr, regions, padding_ratio=padding_ratio)\n    elif removal_mode == "all_detected_text":\n        mask = build_text_mask(image_bgr.shape, regions, padding_ratio=padding_ratio)\n    else:\n        raise ValueError("Unknown text removal mode. Choose speech_text_only or all_detected_text.")
     if not np.any(mask):
         raise ValueError("No valid mask pixels. Check the edited text-region coordinates.")
     if model_name == "lama_manga":
@@ -186,7 +186,7 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
         "model": model_name,
         "width": int(rgb.shape[1]),
         "height": int(rgb.shape[0]),
-        "mask_coverage_percent": round(float(np.count_nonzero(mask)) * 100.0 / float(mask.size), 3),
+        "mask_coverage_percent": round(float(np.count_nonzero(mask)) * 100.0 / float(mask.size), 3),\n        "removal_mode": removal_mode,\n        "note": ("Only English glyph pixels in likely light speech balloons were masked; other artwork and SFX were left untouched." if removal_mode == "speech_text_only" else "All detected text boxes were masked."),
         "outside_mask_preserved": bool(np.array_equal(result[mask == 0], rgb[mask == 0])),
     }
 
