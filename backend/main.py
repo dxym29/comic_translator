@@ -142,7 +142,6 @@ async def installed_fonts():
         from .typesetting import initialize_text_renderer
         initialize_text_renderer()
         families = set(QFontDatabase().families())
-        families.update({"Noto Sans Myanmar", "Pyidaungsu", "Padauk"})
         return {"fonts": sorted(families, key=str.casefold)}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Could not list installed fonts: {exc}") from exc
