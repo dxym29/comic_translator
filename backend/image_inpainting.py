@@ -155,8 +155,8 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
         raise ValueError("remove stage requires a valid image_path")
     if not regions:
         raise ValueError("remove stage requires reviewed text regions")
-    if model_name not in MODEL_SPECS:
-        raise ValueError("Select either LaMa Manga or AOT-GAN Manga/Anime.")
+    if model_name not in MODEL_SPECS and model_name not in {"opencv_telea", "opencv_ns"}:
+        raise ValueError("Select a supported inpainting model.")
     with Image.open(source) as opened:
         rgb = np.asarray(opened.convert("RGB"))
     image_bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
@@ -165,16 +165,24 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
         raise ValueError("No valid mask pixels. Check the edited text-region coordinates.")
     if model_name == "lama_manga":
         result = _run_lama_manga(rgb, mask)
-    else:
+        label = MODEL_SPECS[model_name]["label"]
+    elif model_name == "aot_gan":
         result = _run_aot_gan(rgb, mask)
+        label = MODEL_SPECS[model_name]["label"]
+    else:
+        method = cv2.INPAINT_TELEA if model_name == "opencv_telea" else cv2.INPAINT_NS
+        radius = 3 if model_name == "opencv_telea" else 2
+        result = cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), mask, radius, method)
+        result = cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
+        result[mask == 0] = rgb[mask == 0]
+        label = "OpenCV Telea (CPU)" if model_name == "opencv_telea" else "OpenCV Navier-Stokes (CPU)"
     destination = Path(output_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(result).save(destination, format="PNG")
-    spec = MODEL_SPECS[model_name]
     return {
         "image_path": str(destination),
         "mask_path": "",
-        "engine": spec["label"],
+        "engine": label,
         "model": model_name,
         "width": int(rgb.shape[1]),
         "height": int(rgb.shape[0]),
