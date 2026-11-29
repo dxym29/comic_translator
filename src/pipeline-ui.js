@@ -545,7 +545,7 @@
       progress(0, total, "AI က စာအုပ်ရဲ့ genre၊ tone၊ ဇာတ်ကောင်နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်…", "Book Profile", 0);
       addAutoLog("AI", "စာအုပ်ရဲ့ nature၊ tone၊ character voice နဲ့ continuity ကို အရင်ဖတ်နေသည်။");
       const profileResult = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
-        "/analyze-book?chapter_id=" + encodeURIComponent(chapter()));
+        "/analyze-book?chapter_id=" + encodeURIComponent(chapter()), { method: "POST" });
       addAutoLog("OK", "Book Profile သိမ်းပြီးပါပြီ။ " + (profileResult.model || "AI") + " · " +
         (profileResult.already_analyzed ? "ရှိပြီးသား profile ကို ပြန်သုံးသည်။" : "အသစ်ဖန်တီးပြီးပါပြီ။"));
       for (let p = 0; p < pages.length; p++) {
