@@ -67,6 +67,11 @@
           <label class="file-picker">CBZ / ZIP ထည့်ရန်<input id="zip-import-file" type="file" accept=".cbz,.zip,application/zip,application/vnd.comicbook+zip"></label>
           <label class="file-picker">ပုံများ ထည့်ရန်<input id="images-import-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple></label>
           <label class="engine-select-label">Export Format<select id="export-format"><option value="cbz">CBZ (Comic Book)</option><option value="epub">EPUB</option><option value="pdf">PDF</option><option value="zip">ZIP (Images)</option></select></label>
+          <div class="export-destination-control">
+            <button id="choose-export-destination" class="secondary-button" type="button">Export သိမ်းမည့်နေရာ ရွေးရန်</button>
+            <small id="export-destination-label">Default: Project folder</small>
+            <button id="show-export-location" class="secondary-button" type="button" hidden>သိမ်းထားသော Folder ဖွင့်ရန်</button>
+          </div>
           <label class="engine-select-label">စာသားဖယ်ရှားမော်ဒယ်<select id="inpainting-model"><option value="lama_manga">LaMa Manga</option><option value="aot_gan">AOT-GAN</option></select></label>
           <label class="chapter-label">Chapter ID <input id="pipeline-chapter" value="chapter-1"></label>
         </div>
