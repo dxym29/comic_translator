@@ -417,7 +417,7 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
             (Path(image_path).stem + "-cleaned.png")
         ))
         return inpaint_with_model(image_path, data.get("regions", []), output_path,
-                                  float(data.get("padding_ratio", 0.18)),
+                                  float(data.get("padding_ratio", 0.04)),
                                   str(data.get("model", "lama_manga")) )
     if stage == "translate":
         return _gemini_translate(data, project)
