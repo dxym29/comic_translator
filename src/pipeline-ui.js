@@ -117,6 +117,7 @@
       if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
       image.dataset.previewObjectUrl = objectUrl;
       image.src = objectUrl;
+      image.style.width = (100 * (zoomLevels[imageId.includes("input") ? "input" : "output"] || 1)) + "%";
       image.hidden = false;
       empty.hidden = true;
     } catch (error) {
@@ -130,7 +131,8 @@
   function setZoom(target, value) {
     zoomLevels[target] = Math.max(0.25, Math.min(4, value));
     const image = $(target === "input" ? "pipeline-input-image" : "pipeline-output-image");
-    image.style.transform = "scale(" + zoomLevels[target] + ")";
+    image.style.transform = "none";
+    image.style.width = (100 * zoomLevels[target]) + "%";
     $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
   }
   function renderManualEditors() {
