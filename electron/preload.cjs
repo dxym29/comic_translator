@@ -1,4 +1,4 @@
-const { contextBridge } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 
 const API = "http://127.0.0.1:43128";
 
@@ -20,5 +20,7 @@ contextBridge.exposeInMainWorld("comicTranslator", {
     method: "POST",
     body: JSON.stringify(project)
   }),
-  getProject: (id) => request("/api/v1/projects/" + encodeURIComponent(id))
+  getProject: (id) => request("/api/v1/projects/" + encodeURIComponent(id)),
+  chooseExportPath: (options) => ipcRenderer.invoke("comic:choose-export-path", options),
+  showExportInFolder: (filePath) => ipcRenderer.invoke("comic:show-export-in-folder", filePath)
 });
