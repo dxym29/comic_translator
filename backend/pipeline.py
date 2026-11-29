@@ -530,9 +530,12 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
             get_data_dir() / "projects" / project["id"] / "cleaned" /
             (Path(image_path).stem + "-cleaned.png")
         ))
-        return inpaint_with_model(image_path, data.get("regions", []), output_path,
-                                  float(data.get("padding_ratio", 0.04)),
-                                  str(data.get("model", "lama_manga")) )
+        return inpaint_with_model(
+            image_path, data.get("regions", []), output_path,
+            float(data.get("padding_ratio", 0.02)),
+            str(data.get("model", "lama_manga")),
+            str(data.get("removal_mode", "speech_text_only"))
+        )
     if stage == "translate":
         return _gemini_translate(data, project)
     if stage == "typeset":
