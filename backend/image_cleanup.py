@@ -46,7 +46,7 @@ def remove_text(
     image: np.ndarray,
     regions: list[dict],
     inpaint_radius: float = 3.0,
-    padding_ratio: float = 0.12,
+    padding_ratio: float = 0.04,
 ) -> np.ndarray:
     if image is None or image.size == 0:
         raise ValueError("The source image is empty.")
