@@ -434,6 +434,10 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
             font_size=int(data.get("font_size", 42)),
             text_color=str(data.get("text_color", "#171717")),
             outline_color=str(data.get("outline_color", "#ffffff")),
+            alignment=str(data.get("alignment", "center")),
+            padding_ratio=float(data.get("padding_ratio", 0.07)),
+            line_spacing=float(data.get("line_spacing", 1.0)),
+            outline_width=int(data.get("outline_width", 2)),
         )
     if stage == "export":
         from .exporting import export_chapter
