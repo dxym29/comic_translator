@@ -14,6 +14,8 @@
   let paused = false;
   let stopRequested = false;
   let renderedPages = [];
+  let selectedExportPath = "";
+  let selectedExportFormat = "";
   const chapter = () => $("pipeline-chapter").value.trim() || "chapter-1";
   const projectId = () => window.__comicSelectedProjectId;
   const api = window.comicTranslator.apiBaseUrl;
@@ -191,6 +193,8 @@
       title: importRecord?.output?.title || window.__comicSelectedProject?.name || "Comic Chapter",
       chapter_number: chapter(),
       format: $("export-format")?.value || "cbz",
+      ...(selectedExportPath && selectedExportFormat === ($("export-format")?.value || "cbz")
+        ? { output_path: selectedExportPath } : {}),
       pages: outputs
     };
   }
@@ -248,10 +252,15 @@
   function showExportLink(output) {
     const link = $("export-download");
     if (!output?.file_path) { link.hidden = true; return; }
-    link.href = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
-      "/export-file?path=" + encodeURIComponent(output.file_path);
-    link.hidden = false;
-    link.textContent = (output.format || "ဖိုင်") + " · " + (output.page_count || pages.length) + " မျက်နှာ Download";
+    const customDestination = Boolean(selectedExportPath && output.file_path === selectedExportPath);
+    link.hidden = customDestination;
+    if (!customDestination) {
+      link.href = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
+        "/export-file?path=" + encodeURIComponent(output.file_path);
+      link.textContent = (output.format || "ဖိုင်") + " · " + (output.page_count || pages.length) + " မျက်နှာ Download";
+    }
+    $("show-export-location").hidden = !customDestination;
+    $("show-export-location").dataset.filePath = customDestination ? output.file_path : "";
   }
   async function runStage(stage = current, options = {}) {
     const input = options.input || parseEditor("pipeline-input");
@@ -443,7 +452,34 @@
 
   $("epub-import-file").addEventListener("change", event => importFiles(event.target, "epub"));
   $("zip-import-file").addEventListener("change", event => importFiles(event.target, "zip"));
-  $("export-format").addEventListener("change", () => { if (current === "export") exportInput().then(input => $("pipeline-input").value = json(input)).catch(error => message(error.message, true)); });
+  $("export-format").addEventListener("change", () => {
+    if (selectedExportFormat && selectedExportFormat !== $("export-format").value) {
+      selectedExportPath = ""; selectedExportFormat = "";
+      $("export-destination-label").textContent = "Default: Project folder";
+      $("show-export-location").hidden = true;
+    }
+    if (current === "export") exportInput().then(input => $("pipeline-input").value = json(input)).catch(error => message(error.message, true));
+  });
+  $("choose-export-destination").addEventListener("click", async () => {
+    const format = $("export-format").value || "cbz";
+    let safeTitle = String(window.__comicSelectedProject?.name || "comic");
+    for (const ch of ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]) safeTitle = safeTitle.split(ch).join("_");
+    const safeChapter = String(chapter()).split("").map(ch => /[0-9A-Za-z_-]/.test(ch) ? ch : "_").join("");
+    const extension = ["epub", "pdf", "zip"].includes(format) ? format : "cbz";
+    try {
+      const chosen = await window.comicTranslator.chooseExportPath({ format, defaultName: safeTitle + "-chapter-" + safeChapter + "." + extension });
+      if (!chosen) return;
+      selectedExportPath = chosen; selectedExportFormat = format;
+      $("export-destination-label").textContent = chosen;
+      $("show-export-location").hidden = true;
+      if (current === "export") $("pipeline-input").value = json(await exportInput());
+      message("Export သိမ်းမည့်နေရာ သတ်မှတ်ပြီးပါပြီ။");
+    } catch (error) { message("Export destination မရွေးနိုင်ပါ — " + error.message, true); }
+  });
+  $("show-export-location").addEventListener("click", () => {
+    const filePath = $("show-export-location").dataset.filePath;
+    if (filePath) window.comicTranslator.showExportInFolder(filePath);
+  });
   $("images-import-file").addEventListener("change", event => importFiles(event.target, "images"));
   $("page-previous").addEventListener("click", () => changePage(-1).catch(error => message(error.message, true)));
   $("page-next").addEventListener("click", () => changePage(1).catch(error => message(error.message, true)));
