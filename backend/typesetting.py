@@ -152,6 +152,12 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         elif item.get("bubble_id"):
             grouped[group_id]["translated_text"] += " " + text
 
+    if not grouped:
+        painter.end()
+        raise ValueError(
+            "မြန်မာစာထည့်ရန် ဘာသာပြန်စာသား မရရှိပါ။ Translation output ထဲရှိ id နှင့် bubble_id ကို စစ်ဆေးပါ။"
+        )
+
     for item in sorted(grouped.values(), key=lambda r: int(r.get("reading_order", 0))):
         text = str(item.get("translated_text", "")).strip()
         if not text:
@@ -192,6 +198,10 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         rendered += 1
 
     painter.end()
+    if rendered == 0:
+        raise ValueError(
+            "ဘာသာပြန်စာသားရှိသော်လည်း ပုံပေါ်တွင် တစ်ခုမျှ မရေးဆွဲနိုင်ပါ။ Bubble coordinates နှင့် font ကို စစ်ဆေးပါ။"
+        )
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     if not qimage.save(str(target), "PNG"):
