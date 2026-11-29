@@ -142,3 +142,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .project-list::-webkit-scrollbar-thumb{background:#454b57;border:2px solid #14171d;border-radius:8px}
 .project-list::-webkit-scrollbar-thumb:hover{background:#6b7381}
 @media(max-height:760px){.project-list{max-height:240px}}
+
+
+.export-destination-control{display:grid;gap:6px;align-content:end;min-width:210px;max-width:100%}
+.export-destination-control button{margin:0;white-space:nowrap}
+.export-destination-control small{max-width:320px;color:#9298a5;font-size:10px;overflow-wrap:anywhere;line-height:1.45}
