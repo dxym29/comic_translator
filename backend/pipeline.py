@@ -169,6 +169,80 @@ def _save_glossary(project_id: str, entries: list[dict]) -> list[dict]:
     return _load_glossary(project_id)
 
 
+def _ensure_story_profile_table() -> None:
+    with connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS project_story_profiles (
+            project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+            profile_json TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL
+        )""")
+
+
+def _load_story_profile(project_id: str) -> dict:
+    _ensure_story_profile_table()
+    with connect() as db:
+        row = db.execute("SELECT profile_json FROM project_story_profiles WHERE project_id=?",
+                         (project_id,)).fetchone()
+    if not row:
+        return {}
+    try:
+        value = json.loads(row["profile_json"])
+        return value if isinstance(value, dict) else {}
+    except (TypeError, json.JSONDecodeError):
+        return {}
+
+
+def _save_story_profile(project_id: str, profile: dict, model: str) -> None:
+    _ensure_story_profile_table()
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with connect() as db:
+        db.execute("""INSERT INTO project_story_profiles(project_id,profile_json,model,updated_at)
+            VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET
+            profile_json=excluded.profile_json, model=excluded.model, updated_at=excluded.updated_at""",
+            (project_id, json.dumps(profile, ensure_ascii=False), model, now))
+
+
+def _build_story_profile(project_id: str, project: dict, pages: list[dict]) -> dict:
+    existing = _load_story_profile(project_id)
+    if existing:
+        return {"profile": existing, "already_analyzed": True}
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise ValueError("Set GEMINI_API_KEY before AI book analysis.")
+    from .ocr import recognize_image
+    samples, image_parts = [], []
+    for page in pages[:3]:
+        path = Path(str(page.get("image_path", "")))
+        if not path.is_file():
+            continue
+        try:
+            import cv2
+            image = cv2.imread(str(path))
+            if image is not None:
+                regions = recognize_image(image, language=project.get("source_language", "English"))
+                samples.append({"page": page.get("index", len(samples) + 1),
+                                "dialogue": [str(x.get("text", "")) for x in regions[:35]]})
+        except Exception:
+            samples.append({"page": page.get("index", len(samples) + 1), "dialogue": []})
+        image_parts.extend(_image_part(str(path)))
+    if not image_parts:
+        raise ValueError("No readable comic pages are available for book analysis.")
+    prompt = (
+        "You are a senior comic series editor and localization continuity analyst. Analyze these sample pages "
+        "as one ongoing book. Infer only evidence-supported details; mark uncertain details unknown. Return JSON "
+        "with genre, premise, world_setting, tone, narration_style, dialogue_style, humor_style, "
+        "character_relationships (array), character_voice_notes (array of {name,voice,relationship}), "
+        "terminology_rules (array), continuity_notes (array), translation_do_and_dont (array). "
+        "Focus on how future Myanmar dialogue should sound consistently. Do not invent plot facts.\n"
+        "Project: " + str(project.get("name", "")) + "\nOCR samples: " +
+        json.dumps(samples, ensure_ascii=False)
+    )
+    profile, model, _ = _gemini_call(key, [{"text": prompt}] + image_parts, 0.15)
+    if not isinstance(profile, dict):
+        raise RuntimeError("AI book analysis returned an invalid profile.")
+    _save_story_profile(project_id, profile, model)
+    return {"profile": profile, "model": model, "already_analyzed": False}
+
+
 def _gemini_call(key: str, parts: list[dict], temperature: float = 0.2) -> tuple[dict, str, bool]:
     models = [
         "gemini-2.5-flash-lite",
@@ -297,6 +371,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     if not image_parts:
         raise ValueError("Gemini visual translation requires the comic page image. Run Extract first and make sure the source/cleaned image is available.")
     existing_glossary = _load_glossary(project_id)
+    story_profile = _load_story_profile(project_id)
 
     # Build a chapter glossary with Gemini using both dialogue context and the page art.
     glossary_prompt = (
@@ -336,7 +411,9 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "NAME LOCK IS MANDATORY: every glossary source name must use its exact target spelling; never transliterate "
         "or vary a locked name. Read the glossary carefully before translating. "
         "Do not include source-language text unless it is a proper name required by glossary.\n"
-        "PROJECT GLOSSARY:\n" + glossary_text +
+        "BOOK STORY PROFILE — follow this continuity guide for voice, tone, relationships and terminology:\n" +
+        json.dumps(story_profile, ensure_ascii=False) +
+        "\nPROJECT GLOSSARY:\n" + glossary_text +
         "\nSOURCE BALLOONS:\n" + json.dumps(items, ensure_ascii=False)
     )
     translated_result, model, fallback_used = _gemini_call(
@@ -388,9 +465,36 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         remaining = []
         name_lock_valid = True
 
+    # A separate editor role polishes the finished translation while preserving meaning and locked names.
+    raw_translations = translations
+    editor_model = ""
+    editor_fallback_used = False
+    if translations:
+        editor_prompt = (
+            "You are the final Myanmar-language comic editor, not the translator. Polish the completed Myanmar "
+            "translations for naturalness, clarity, rhythm, character voice and concise balloon fit. Keep each id "
+            "exactly. Preserve meaning, jokes, emotional subtext, relationships and all locked names exactly. "
+            "Do not add facts, remove meaning or re-translate names. Dialogue must sound naturally spoken; avoid "
+            "repetitive 'သည်' and '၏' endings in dialogue. Never use 'မည်၏'. Return ONLY JSON "
+            "{translations:[{id,text,kind}]}. Leave already-good lines unchanged.\nBOOK PROFILE:\n" +
+            json.dumps(story_profile, ensure_ascii=False) + "\nLOCKED GLOSSARY:\n" + glossary_text +
+            "\nTRANSLATION TO EDIT:\n" + json.dumps(translations, ensure_ascii=False)
+        )
+        edited, editor_model, editor_fallback_used = _gemini_call(
+            key, [{"text": editor_prompt}] + image_parts, 0.15)
+        polished = edited.get("translations", [])
+        if isinstance(polished, list):
+            if {str(x.get("id", "")) for x in polished} == {str(x.get("id", "")) for x in translations}:
+                translations = polished
+
     return {
         "model": model,
         "fallback_used": fallback_used,
+        "editor_role": "Myanmar comic editor",
+        "editor_model": editor_model,
+        "editor_fallback_used": editor_fallback_used,
+        "raw_translations": raw_translations,
+        "story_profile_used": bool(story_profile),
         "glossary_model": glossary_model,
         "glossary_fallback_used": glossary_fallback,
         "glossary_count": len(glossary),
@@ -452,6 +556,20 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
         return export_chapter(data.get("pages", []), output_path,
                               str(data.get("title", "Comic Chapter")), output_format)
     raise ValueError("Unknown pipeline stage")
+
+
+@router.post("/projects/{project_id}/analyze-book")
+def analyze_book(project_id: str, chapter_id: str | None = None):
+    _ensure_table()
+    project = _project(project_id)
+    imported = next((item for item in _latest(project_id, chapter_id) if item["stage"] == "import"), None)
+    pages = (imported or {}).get("output", {}).get("pages", [])
+    if not pages:
+        raise HTTPException(400, "Import a comic book before AI book analysis.")
+    try:
+        return _build_story_profile(project_id, project, pages)
+    except Exception as exc:
+        raise HTTPException(422, detail=f"AI book analysis failed: {exc}") from exc
 
 
 @router.post("/projects/{project_id}/import-epub")
