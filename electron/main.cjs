@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { root, resolvePython } = require("../scripts/python-env.cjs");
@@ -50,6 +50,30 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, "..", "src", "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
 }
+
+ipcMain.handle("comic:choose-export-path", async (event, options = {}) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  const filters = {
+    cbz: [{ name: "Comic Book ZIP", extensions: ["cbz"] }],
+    zip: [{ name: "ZIP archive", extensions: ["zip"] }],
+    epub: [{ name: "EPUB", extensions: ["epub"] }],
+    pdf: [{ name: "PDF", extensions: ["pdf"] }]
+  };
+  const format = String(options.format || "cbz").toLowerCase();
+  const result = await dialog.showSaveDialog(owner, {
+    title: "Choose export destination",
+    defaultPath: String(options.defaultName || "comic-chapter.cbz"),
+    buttonLabel: "Save export here",
+    filters: filters[format] || filters.cbz
+  });
+  return result.canceled ? null : result.filePath;
+});
+
+ipcMain.handle("comic:show-export-in-folder", (event, filePath) => {
+  if (typeof filePath !== "string" || !filePath.trim()) return false;
+  shell.showItemInFolder(filePath);
+  return true;
+});
 
 app.whenReady().then(() => {
   startBackend();
