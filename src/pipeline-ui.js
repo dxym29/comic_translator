@@ -651,6 +651,16 @@
       pageIndex = 0;
       history = {};
       current = "extract";
+      progress(0, 1, "စာအုပ်ကို AI က အရင်ဖတ်ပြီး genre၊ tone နဲ့ character voice ကို သတ်မှတ်နေသည်…", "Book Profile", 0);
+      addAutoLog("AI", "Import ပြီးပါပြီ။ စာအုပ်ရဲ့ nature နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်။");
+      try {
+        const profile = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
+          "/analyze-book?chapter_id=" + encodeURIComponent(chapter()), { method: "POST" });
+        addAutoLog("OK", "Book Profile သိမ်းပြီးပါပြီ။ " +
+          (profile.already_analyzed ? "ရှိပြီးသား profile ကို ပြန်သုံးသည်။" : "AI analysis ပြီးပါပြီ။"));
+      } catch (profileError) {
+        addAutoLog("WARN", "Book Profile မပြီးသေးပါ။ Auto Run စချိန်တွင် ထပ်ကြိုးစားမည်။ " + profileError.message);
+      }
       await loadPageHistory();
       showCurrent();
       progress(1, 1, "Import ပြီးပါပြီ။ အလိုအလျောက် မစပါ။ Auto Run သို့မဟုတ် Manual ကိုရွေးပါ။", "Import ပြီး", 1);
