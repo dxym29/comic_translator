@@ -70,7 +70,9 @@ def initialize_text_renderer():
 def render_page(image_path: str, regions: list[dict], output_path: str,
                 font_family: str = "Noto Sans Myanmar", style: str = "original_bubble",
                 font_size: int = 42, text_color: str = "#171717",
-                outline_color: str = "#ffffff") -> dict[str, Any]:
+                outline_color: str = "#ffffff", alignment: str = "center",
+                padding_ratio: float = 0.07, line_spacing: float = 1.0,
+                outline_width: int = 2) -> dict[str, Any]:
     source = Path(image_path)
     if not source.is_file():
         raise ValueError("typeset stage requires a valid cleaned image_path")
@@ -120,8 +122,13 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
     painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
+    horizontal = {
+        "left": Qt.AlignmentFlag.AlignLeft,
+        "right": Qt.AlignmentFlag.AlignRight,
+        "center": Qt.AlignmentFlag.AlignHCenter,
+    }.get(alignment, Qt.AlignmentFlag.AlignHCenter)
     flags = (
-        int(Qt.AlignmentFlag.AlignHCenter)
+        int(horizontal)
         | int(Qt.AlignmentFlag.AlignVCenter)
         | int(Qt.TextFlag.TextWordWrap)
         | int(Qt.TextFlag.TextWrapAnywhere)
@@ -156,7 +163,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width or y + h > height:
             continue
 
-        inset = max(3, min(w, h) // 14)
+        inset = max(1, int(min(w, h) * max(0.0, min(0.25, padding_ratio))))
         rect = QRectF(x + inset, y + inset, max(1, w - inset * 2), max(1, h - inset * 2))
         chosen = None
         # Start larger and shrink only as much as needed; avoid unreadable 8px text.
@@ -172,9 +179,10 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
             chosen = QFont(family_name)
             chosen.setPixelSize(14)
 
+        chosen.setStretch(max(50, min(150, int(100 / max(0.8, min(1.8, line_spacing))))))
         painter.setFont(chosen)
-        if style == "professional":
-            painter.setPen(QPen(QColor(outline_color), 2))
+        if style == "professional" and outline_width > 0:
+            painter.setPen(QPen(QColor(outline_color), max(0, min(8, outline_width))))
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1),
                            (-1, -1), (1, 1), (-1, 1), (1, -1)):
                 painter.drawText(rect.translated(dx, dy), int(flags), text)
