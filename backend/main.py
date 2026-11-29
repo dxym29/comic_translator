@@ -141,7 +141,7 @@ def installed_fonts():
         from PySide6.QtGui import QFontDatabase
         from .typesetting import initialize_text_renderer
         initialize_text_renderer()
-        families = sorted(set(QFontDatabase.families()), key=str.casefold)
+        families = sorted(set(QFontDatabase().families()), key=str.casefold)
         return {"fonts": families}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Could not list installed fonts: {exc}") from exc
