@@ -332,7 +332,8 @@
       image_path: history.extract?.output?.image_path || source,
       regions: history.extract?.output?.regions || [],
       model: $("inpainting-model")?.value || "lama_manga",
-      padding_ratio: Number($("mask-padding")?.value || 0.04)
+      removal_mode: $("removal-mode")?.value || "speech_text_only",
+      padding_ratio: Number($("mask-padding")?.value || 0.02)
     };
     if (stage === "translate") return {
       regions: (history.extract?.output?.regions || []).map((r, i) => ({ ...r, id: r.id || String(i + 1) }))
@@ -415,9 +416,12 @@
     if (model) {
       model.closest("label").hidden = current !== "remove";
       $("mask-padding-label").hidden = current !== "remove";
+      $("removal-mode-label").hidden = current !== "remove";
       model.value = (item.input || {}).model || "lama_manga";
+      const removalMode = $("removal-mode");
+      if (removalMode) removalMode.value = (item.input || {}).removal_mode || "speech_text_only";
       const padding = $("mask-padding");
-      if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.04);
+      if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.02);
     }
     if (current === "typeset") {
       const settings = item.input || defaultInput("typeset");
@@ -755,6 +759,14 @@
       event.preventDefault();
       setZoom(target, zoomLevels[target] + (event.deltaY < 0 ? 0.1 : -0.1));
     }, { passive: false });
+  });
+  $("removal-mode").addEventListener("change", () => {
+    if (current !== "remove") return;
+    try {
+      const input = parseEditor("pipeline-input");
+      input.removal_mode = $("removal-mode").value;
+      $("pipeline-input").value = json(input);
+    } catch (error) { message(error.message, true); }
   });
   $("mask-padding").addEventListener("change", () => {
     if (current !== "remove") return;
