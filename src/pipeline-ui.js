@@ -238,7 +238,7 @@
     $("studio-font-family").value = $("typeset-font-family").value;
     $("studio-font-size").value = $("typeset-font-size").value;
     renderStudioPairs();
-    renderDraggableBubbles();
+    if (refreshOverlay) renderDraggableBubbles();
   }
   function renderStudioPairs() {
     const host = $("studio-pair-list");
@@ -266,16 +266,11 @@
   }
   function studioUpdateText(field, value) {
     const input = studioInput();
-    const pair = studioPairs().find(p => p.id === studioSelectedId);
-    if (!pair) return;
+    const region = (input.regions || []).find((r, i) => String(r.bubble_id || r.id || i + 1) === studioSelectedId);
+    if (!region) return;
     studioSaveSnapshot();
-    if (field === "source") {
-      const extracted = history.extract?.output?.regions || [];
-      const source = extracted.find(s => String(s.bubble_id || s.id || "") === pair.id) ||
-        extracted.find(s => String(s.id || "") === String(pair.region.id || ""));
-      if (source) source.text = value;
-      pair.region.text = value;
-    } else pair.region.translated_text = value;
+    if (field === "source") region.text = value;
+    else region.translated_text = value;
     $("pipeline-input").value = json(input);
     renderStudioPairs();
     renderDraggableBubbles();
@@ -312,7 +307,9 @@
       const box = document.createElement("div");
       box.className = "typeset-drag-box";
       box.textContent = region.translated_text;
-      box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";\n      box.dataset.regionId = String(region.bubble_id || region.id || "");\n      if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
+      box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
+      box.dataset.regionId = String(region.bubble_id || region.id || "");
+      if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
       box.style.left = (Number(region.x || 0) * scale) + "px";
       box.style.top = (Number(region.y || 0) * scale) + "px";
       box.style.width = Math.max(24, Number(region.width || 0) * scale) + "px";
@@ -322,27 +319,43 @@
       box.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
         event.preventDefault();
+        studioSelect(box.dataset.regionId, false);
+        box.classList.add("selected");
+        const resizing = event.target.classList.contains("studio-resize-handle");
+        studioSaveSnapshot();
         box.setPointerCapture(event.pointerId);
         const sx = event.clientX, sy = event.clientY;
-        const ox = Number(region.x || 0), oy = Number(region.y || 0), ow = Number(region.width || 0), oh = Number(region.height || 0);
+        const ox = Number(region.x || 0), oy = Number(region.y || 0);
+        const ow = Number(region.width || 0), oh = Number(region.height || 0);
         const move = e => {
-          region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
-          region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
-          box.style.left = (region.x * scale) + "px";
-          box.style.top = (region.y * scale) + "px";
+          if (resizing) {
+            region.width = Math.max(24, Math.round(ow + (e.clientX - sx) / scale));
+            region.height = Math.max(22, Math.round(oh + (e.clientY - sy) / scale));
+            box.style.width = (region.width * scale) + "px";
+            box.style.height = (region.height * scale) + "px";
+          } else {
+            region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
+            region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
+            box.style.left = (region.x * scale) + "px";
+            box.style.top = (region.y * scale) + "px";
+          }
         };
         const finish = () => {
           box.removeEventListener("pointermove", move);
           box.removeEventListener("pointerup", finish);
           box.removeEventListener("pointercancel", finish);
           $("pipeline-input").value = json(input);
+          renderStudioPairs();
           renderBubbleGeometry();
         };
         box.addEventListener("pointermove", move);
         box.addEventListener("pointerup", finish);
         box.addEventListener("pointercancel", finish);
       });
-      const handle = document.createElement("span"); handle.className = "studio-resize-handle"; box.append(handle);\n      overlay.append(box);
+      const handle = document.createElement("span");
+      handle.className = "studio-resize-handle";
+      box.append(handle);
+      overlay.append(box);
     });
   }
   function renderBubbleGeometry() {
