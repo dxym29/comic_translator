@@ -117,7 +117,7 @@
       if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
       image.dataset.previewObjectUrl = objectUrl;
       image.style.width = (100 * (zoomLevels[imageId.includes("input") ? "input" : "output"] || 1)) + "%";
-      image.onload = () => { if (imageId === "pipeline-input-image") renderDraggableBubbles(); };
+      image.onload = () => { if (imageId === "pipeline-output-image") renderDraggableBubbles(); };
       image.src = objectUrl;
       image.hidden = false;
       empty.hidden = true;
@@ -288,7 +288,7 @@
     });
   }
   function renderDraggableBubbles() {
-    const overlay = $("typeset-drag-overlay"), image = $("pipeline-input-image");
+    const overlay = $("typeset-drag-overlay"), image = $("pipeline-output-image");
     if (!overlay || !image) return;
     overlay.replaceChildren();
     if (current !== "typeset" || !image.naturalWidth || !image.clientWidth) {
@@ -433,14 +433,13 @@
     try { input = parseEditor("pipeline-input"); } catch {}
     try { output = parseEditor("pipeline-output"); } catch {}
     const source = page()?.image_path || "";
-    const inPath = imagePath(input) || source;
-    let outPath = imagePath(output);
-    if (!outPath && ["translate", "extract"].includes(current)) outPath = imagePath(history.remove?.output) || source;
-    if (!outPath && current === "remove") outPath = source;
-    setPreview("pipeline-input-image", "pipeline-input-empty", inPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
-    setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "ဒီအဆင့်ရဲ့ ရလဒ် မရှိသေးပါ");
+    const originalPath = source;
+    const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
+    const outPath = current === "typeset" ? cleanPath : (imagePath(output) || cleanPath);
+    setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
+    setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
-    if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); }
+    if (current === "typeset") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
@@ -932,18 +931,18 @@
   });
   $("studio-undo").addEventListener("click", () => studioHistory("undo"));
   $("studio-redo").addEventListener("click", () => studioHistory("redo"));
-  $("studio-fit").addEventListener("click", () => setZoom("input", 1));
-  $("input-zoom-viewport").addEventListener("dragover", e => {
+  $("studio-fit").addEventListener("click", () => { setZoom("input", 1); setZoom("output", 1); });
+  $("output-zoom-viewport").addEventListener("dragover", e => {
     if (current === "typeset") e.preventDefault();
   });
-  $("input-zoom-viewport").addEventListener("drop", e => {
+  $("output-zoom-viewport").addEventListener("drop", e => {
     if (current !== "typeset") return;
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
     const input = studioInput();
     const region = (input.regions || []).find((r, i) => String(r.bubble_id || r.id || i + 1) === id);
     if (!region) return;
-    const img = $("pipeline-input-image");
+    const img = $("pipeline-output-image");
     const rect = img.getBoundingClientRect();
     const scale = img.clientWidth / img.naturalWidth;
     const x = Math.max(0, Math.round((e.clientX - rect.left) / scale));
