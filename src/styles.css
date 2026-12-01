@@ -279,3 +279,44 @@ body.project-open .studio-toolbar strong{font-size:13px}
 }
 
 body.project-open .studio-font-refresh{margin:-2px 0 10px;padding:7px 9px;font-size:10px;justify-self:start}body.project-open .typeset-drag-box.selected{background:rgba(38,32,23,.18);border:2px solid #f4cf91}body.project-open .studio-preview-columns .zoom-viewport img{display:block;width:100%;height:auto;max-width:none;object-fit:contain;margin:0 auto}
+
+
+/* Definitive project editor layout: stage navigation is a horizontal menu, never a sidebar. */
+body.project-open .app-shell,
+body.project-open .app-shell>.main-content{display:block!important;width:100%!important;max-width:none!important;margin:0!important}
+body.project-open .app-shell>.sidebar{display:none!important}
+body.project-open .main-content{padding:8px 10px 20px!important}
+body.project-open .pipeline-workbench{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:8px!important}
+body.project-open .stage-workspace{display:block!important;width:100%!important;margin:8px 0 0!important}
+body.project-open .stage-sidebar{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;min-width:0!important;margin:0 0 10px!important;padding:8px 10px!important}
+body.project-open .stage-sidebar h3{display:none!important}
+body.project-open .stage-sidebar .pipeline-stage-list{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;gap:7px!important;margin:0!important}
+body.project-open .stage-sidebar .pipeline-stage{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;min-height:40px!important;padding:7px 10px!important;white-space:nowrap!important}
+body.project-open .stage-sidebar .pipeline-stage-number{flex:0 0 auto!important}
+body.project-open .stage-sidebar .pipeline-stage-title{font-size:11px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+body.project-open .stage-sidebar .pipeline-stage-status{font-size:9px!important;white-space:nowrap!important}
+body.project-open .stage-sidebar .pipeline-manual-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:7px!important;width:100%!important;margin:0!important}
+body.project-open .stage-sidebar .pipeline-manual-actions button{width:auto!important;min-width:105px!important;margin:0!important}
+body.project-open .stage-main{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:10px!important}
+body.project-open #manual-studio{width:100%!important;max-width:none!important}
+body.project-open .studio-layout{display:grid!important;grid-template-columns:minmax(0,1fr) 225px!important;grid-template-areas:"pairs inspector" "previews inspector"!important;gap:10px 12px!important;width:100%!important;align-items:start!important}
+body.project-open .studio-pairs{grid-area:pairs!important;min-width:0!important;width:100%!important}
+body.project-open .studio-pair-list{display:flex!important;flex-direction:row!important;gap:8px!important;max-height:118px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 2px!important}
+body.project-open .studio-pair-list>*{flex:0 0 150px!important;min-width:150px!important;max-width:190px!important}
+body.project-open .studio-preview-columns{grid-area:previews!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;min-width:0!important}
+body.project-open .studio-preview-columns>.studio-canvas-panel{width:100%!important;min-width:0!important;max-width:none!important}
+body.project-open .studio-preview-columns .zoom-viewport{height:calc(100vh - 310px)!important;min-height:480px!important;max-height:900px!important;width:100%!important;overflow:auto!important}
+body.project-open .studio-preview-columns .zoom-viewport img{display:block!important;width:100%!important;height:auto!important;max-width:none!important;object-fit:contain!important}
+body.project-open .studio-inspector{grid-area:inspector!important;position:sticky!important;top:8px!important;width:225px!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:9px!important}
+body.project-open .studio-inspector textarea{width:100%!important;min-height:100px!important}
+body.project-open .studio-inspector #studio-translation-text{min-height:155px!important}
+body.project-open .studio-font-control{display:grid!important;grid-template-columns:minmax(0,1fr) 70px!important;gap:7px!important}
+body.project-open .studio-toolbar{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important}
+body.project-open .studio-menu{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important}
+@media(max-width:760px){
+ body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.project-open .studio-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"pairs" "previews" "inspector"!important}
+ body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.project-open .studio-inspector{position:static!important;width:100%!important}
+ body.project-open .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:360px!important}
+}
