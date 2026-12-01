@@ -145,6 +145,34 @@ async def installed_fonts():
         from .typesetting import initialize_text_renderer
         initialize_text_renderer()
 
+        font_root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ComicTranslator" / "fonts"
+        font_root.mkdir(parents=True, exist_ok=True)
+        bundled = {
+            "Padauk-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/padauk/Padauk-Regular.ttf",
+            "NotoSerifMyanmar-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifmyanmar/NotoSerifMyanmar-Regular.ttf",
+        }
+        for filename, url in bundled.items():
+            target = font_root / filename
+            if not target.is_file() or target.stat().st_size < 100000:
+                try:
+                    request = urllib.request.Request(url, headers={"User-Agent": "ComicTranslator/1.0"})
+                    with urllib.request.urlopen(request, timeout=20) as response:
+                        payload = response.read()
+                    if len(payload) > 100000:
+                        target.write_bytes(payload)
+                except Exception:
+                    pass
+
+        # Load every user-added font in the app font folder as well.
+        for font_file in sorted(font_root.iterdir()):
+            if font_file.is_file() and font_file.suffix.casefold() in {".ttf", ".otf", ".ttc"}:
+                QFontDatabase.addApplicationFont(str(font_file))
+
+        families = sorted(set(QFontDatabase().families()), key=str.casefold)
+        return {"fonts": families, "font_folder": str(font_root)}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Could not list installed fonts: {exc}") from exc
+
         # Provide several Myanmar-capable, OFL-licensed font families even on
         # clean Windows installations that only ship with one usable Myanmar font.
         font_root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ComicTranslator" / "fonts"
