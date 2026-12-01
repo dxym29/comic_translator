@@ -341,14 +341,15 @@
     if (stage === "typeset") {
       const regions = history.extract?.output?.regions || [];
       const translations = history.translate?.output?.translations || [];
-      const byId = new Map(translations.map(t => [String(t.id), t.text]));
+      const byId = new Map(translations.map(t => [String(t.id), String(t.text || "").trim()]));
       const balloons = new Map();
       regions.forEach((r, i) => {
-        const key = String(r.bubble_id || r.id || i + 1);
+        // OCR line regions are grouped into one translation per detected balloon.
+        // Keep that translation once; do not append the same bubble text for every OCR line.
         const regionId = String(r.id || i + 1);
-        // Translation output is grouped by bubble_id, not the OCR line's numeric id.
-        const translated = String(byId.get(key) || byId.get(regionId) || "").trim();
+        const key = String(r.bubble_id || ("region-" + regionId));
         if (!balloons.has(key)) {
+          const translated = byId.get(key) || byId.get(regionId) || "";
           balloons.set(key, {
             ...r,
             id: key,
@@ -359,9 +360,15 @@
             height: Number(r.bubble_height ?? r.height),
             translated_text: translated
           });
-        } else if (translated) {
+        } else {
+          // Older saved translations may be line-level. Add only distinct lines;
+          // never repeat a bubble-level translation already assigned above.
+          const lineText = byId.get(regionId) || "";
           const balloon = balloons.get(key);
-          balloon.translated_text = [balloon.translated_text, translated].filter(Boolean).join("\n");
+          if (lineText && lineText !== balloon.translated_text &&
+              !balloon.translated_text.split("\n").includes(lineText)) {
+            balloon.translated_text = [balloon.translated_text, lineText].filter(Boolean).join("\n");
+          }
         }
       });
       return {
