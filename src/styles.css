@@ -231,3 +231,49 @@ body:has(#pipeline-workbench:not([hidden])) .sidebar{display:none}body:has(#pipe
 .studio-output-preview{display:none}
 @media(max-width:1250px){.studio-layout{grid-template-columns:170px minmax(0,1fr)}.studio-inspector{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
 @media(max-width:900px){body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:1fr}.studio-layout{grid-template-columns:1fr}.studio-preview-columns{grid-template-columns:1fr}.studio-preview-columns .zoom-viewport{height:55vh}.studio-inspector{display:block}}
+
+/* Full-width studio: explicit project-open state (no :has selector dependency) */
+body.project-open .app-shell{display:block;min-height:100vh}
+body.project-open .app-shell>.sidebar{display:none!important}
+body.project-open .app-shell>.main-content{display:block;width:100%;max-width:none;margin:0;padding:14px 18px 24px}
+body.project-open .topbar{display:none}
+body.project-open .pipeline-workbench{width:100%;max-width:none;margin:0;padding:14px}
+body.project-open .pipeline-workbench>.section-heading{margin-bottom:10px}
+body.project-open .stage-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+body.project-open .stage-sidebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 12px}
+body.project-open .stage-sidebar h3{margin:0;white-space:nowrap}
+body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+body.project-open .stage-sidebar .pipeline-stage{min-height:42px;grid-template-columns:20px minmax(0,1fr);padding:6px;gap:2px 5px}
+body.project-open .stage-sidebar .pipeline-stage-title{font-size:10px}
+body.project-open .stage-sidebar .pipeline-stage-status{font-size:9px}
+body.project-open .stage-sidebar .pipeline-manual-actions{display:flex;gap:6px;margin:0}
+body.project-open .stage-sidebar .pipeline-manual-actions button{width:auto;white-space:nowrap;padding:8px 10px;font-size:10px}
+body.project-open .stage-main{padding:12px;min-width:0}
+body.project-open .studio-layout{grid-template-columns:minmax(180px,210px) minmax(0,1fr) minmax(230px,270px);gap:12px}
+body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.project-open .studio-preview-columns .zoom-viewport{height:calc(100vh - 330px);min-height:360px;max-height:780px}
+body.project-open .studio-pair-list{max-height:calc(100vh - 390px)}
+body.project-open .studio-inspector{position:sticky;top:8px}
+body.project-open .studio-inspector textarea{min-height:105px;font-size:12px}
+body.project-open .studio-inspector #studio-translation-text{min-height:150px}
+body.project-open .studio-font-control{grid-template-columns:minmax(0,1fr) 82px}
+body.project-open .studio-font-control select{min-height:38px;font-size:11px}
+body.project-open .studio-toolbar strong{font-size:13px}
+@media(max-width:1150px){
+ body.project-open .stage-sidebar{grid-template-columns:1fr}
+ body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.project-open .stage-sidebar .pipeline-manual-actions{display:flex}
+ body.project-open .studio-layout{grid-template-columns:170px minmax(0,1fr)}
+ body.project-open .studio-inspector{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ body.project-open .studio-inspector .studio-panel-heading,body.project-open .studio-inspector .settings-hint{grid-column:1/-1}
+}
+@media(max-width:850px){
+ body.project-open .studio-layout{grid-template-columns:1fr}
+ body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.project-open .studio-pair-list{max-height:180px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.project-open .studio-inspector{display:block}
+}
+@media(max-width:620px){
+ body.project-open .studio-preview-columns{grid-template-columns:1fr}
+ body.project-open .studio-preview-columns .zoom-viewport{height:60vh}
+}
