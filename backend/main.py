@@ -138,9 +138,35 @@ def project_image(project_id: str, path: str):
 @app.get("/api/v1/fonts")
 async def installed_fonts():
     try:
+        import os
+        import urllib.request
+        from pathlib import Path
         from PySide6.QtGui import QFontDatabase
         from .typesetting import initialize_text_renderer
         initialize_text_renderer()
+
+        # Provide several Myanmar-capable, OFL-licensed font families even on
+        # clean Windows installations that only ship with one usable Myanmar font.
+        font_root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ComicTranslator" / "fonts"
+        font_root.mkdir(parents=True, exist_ok=True)
+        bundled = {
+            "Padauk-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/padauk/Padauk-Regular.ttf",
+            "NotoSerifMyanmar-VF.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifmyanmar/NotoSerifMyanmar%5Bwght%5D.ttf",
+        }
+        for filename, url in bundled.items():
+            target = font_root / filename
+            if not target.is_file() or target.stat().st_size < 30000:
+                try:
+                    request = urllib.request.Request(url, headers={"User-Agent": "ComicTranslator/1.0"})
+                    with urllib.request.urlopen(request, timeout=12) as response:
+                        payload = response.read()
+                    if len(payload) > 30000:
+                        target.write_bytes(payload)
+                except Exception:
+                    pass
+            if target.is_file():
+                QFontDatabase.addApplicationFont(str(target))
+
         families = set(QFontDatabase().families())
         return {"fonts": sorted(families, key=str.casefold)}
     except Exception as exc:
