@@ -214,3 +214,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:1100px){.studio-layout{grid-template-columns:180px minmax(250px,1fr)}.studio-inspector{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
 @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-pair-list{max-height:180px;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-inspector{display:block}.studio-toolbar{align-items:flex-start;flex-direction:column}}
 \n.studio-menu{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid #343b47}.studio-menu button{margin:0;padding:7px 12px;border:1px solid #3b414d;border-radius:6px;background:#1c222c;color:#c9d0da;font-size:10px;cursor:pointer}.studio-menu button:hover{border-color:#d6ad70;color:#f0d3a0}\n
+/* Studio canvas redesign: reclaim the empty app sidebar and use a true side-by-side preview */
+body:has(#pipeline-workbench:not([hidden])) .sidebar{display:none}body:has(#pipeline-workbench:not([hidden])) .main-content{max-width:none;padding:18px 24px;width:100%}body:has(#pipeline-workbench:not([hidden])) .pipeline-workbench{margin-top:0;padding:14px;width:100%}body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:minmax(190px,220px) minmax(0,1fr);gap:12px}
+.studio-layout{grid-template-columns:minmax(170px,195px) minmax(0,1fr) minmax(210px,235px);gap:10px}
+.studio-preview-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.studio-preview-columns>.studio-canvas-panel{min-width:0}
+.studio-preview-columns .zoom-viewport{height:min(66vh,720px);max-height:none;min-height:300px;overflow:auto;position:relative}
+.studio-preview-columns .zoom-viewport img{width:100%;height:auto;max-width:none}
+#output-zoom-viewport{position:relative}
+#output-zoom-viewport .typeset-drag-overlay{position:absolute;top:0;left:0;pointer-events:none}
+#output-zoom-viewport .typeset-drag-box{pointer-events:auto}
+.studio-inspector{position:sticky;top:8px}
+.studio-font-control{grid-template-columns:minmax(0,1fr) 74px}
+.studio-font-control select{font-size:10px}
+.studio-toolbar{margin-bottom:8px}
+.studio-output-preview{display:none}
+@media(max-width:1250px){.studio-layout{grid-template-columns:170px minmax(0,1fr)}.studio-inspector{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
+@media(max-width:900px){body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:1fr}.studio-layout{grid-template-columns:1fr}.studio-preview-columns{grid-template-columns:1fr}.studio-preview-columns .zoom-viewport{height:55vh}.studio-inspector{display:block}}
