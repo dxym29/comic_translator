@@ -134,7 +134,7 @@
     const image = $(target === "input" ? "pipeline-input-image" : "pipeline-output-image");
     image.style.transform = "none";
     image.style.width = (100 * zoomLevels[target]) + "%";
-    $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
+    $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";\n    if (target === "output" && current === "typeset") renderDraggableBubbles();
   }
   function renderManualEditors() {
     let output = {};
