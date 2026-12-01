@@ -188,6 +188,110 @@
       });
     }
   }
+
+  let studioSelectedId = "";
+  let studioUndo = [], studioRedo = [];
+  function studioInput() { try { return parseEditor("pipeline-input"); } catch { return {}; } }
+  function studioSaveSnapshot() {
+    studioUndo.push(json(studioInput()));
+    if (studioUndo.length > 40) studioUndo.shift();
+    studioRedo = [];
+    $("studio-undo").disabled = !studioUndo.length;
+    $("studio-redo").disabled = true;
+  }
+  function studioRestore(snapshot) {
+    $("pipeline-input").value = snapshot;
+    renderStudioPairs();
+    renderDraggableBubbles();
+    renderBubbleGeometry();
+  }
+  function studioHistory(direction) {
+    const from = direction === "undo" ? studioUndo : studioRedo;
+    const to = direction === "undo" ? studioRedo : studioUndo;
+    if (!from.length) return;
+    to.push(json(studioInput()));
+    studioRestore(from.pop());
+    $("studio-undo").disabled = !studioUndo.length;
+    $("studio-redo").disabled = !studioRedo.length;
+  }
+  function studioPairs() {
+    const input = studioInput();
+    const regions = Array.isArray(input.regions) ? input.regions : [];
+    const sourceRegions = history.extract?.output?.regions || [];
+    const translations = history.translate?.output?.translations || [];
+    return regions.map((r, i) => {
+      const id = String(r.bubble_id || r.id || i + 1);
+      const source = sourceRegions.find(s => String(s.bubble_id || s.id || "") === id) ||
+        sourceRegions.find(s => String(s.id || "") === String(r.id || ""));
+      const translation = translations.find(t => String(t.id) === id) ||
+        translations.find(t => String(t.id) === String(r.id || ""));
+      return { region:r, id, sourceText: source?.text || r.text || "", translationText:r.translated_text || translation?.text || "" };
+    });
+  }
+  function studioSelect(id) {
+    studioSelectedId = String(id);
+    const pair = studioPairs().find(p => p.id === studioSelectedId);
+    if (!pair) return;
+    $("studio-selected-label").textContent = "ID " + pair.id;
+    $("studio-source-text").value = pair.sourceText;
+    $("studio-translation-text").value = pair.translationText;
+    $("studio-font-family").value = $("typeset-font-family").value;
+    $("studio-font-size").value = $("typeset-font-size").value;
+    renderStudioPairs();
+    renderDraggableBubbles();
+  }
+  function renderStudioPairs() {
+    const host = $("studio-pair-list");
+    if (!host) return;
+    const pairs = studioPairs();
+    $("studio-pair-count").textContent = String(pairs.length);
+    host.replaceChildren();
+    if (!pairs.length) {
+      const empty = document.createElement("p"); empty.className = "studio-empty";
+      empty.textContent = "စာသားအတွဲမရှိသေးပါ။ OCR နှင့် Translation အဆင့်များကို အရင်လုပ်ပါ။";
+      host.append(empty); return;
+    }
+    pairs.forEach((pair, i) => {
+      const card = document.createElement("button");
+      card.type = "button"; card.className = "studio-pair" + (pair.id === studioSelectedId ? " selected" : "");
+      card.draggable = true; card.dataset.regionId = pair.id;
+      const head = document.createElement("strong"); head.textContent = "စာသား " + (i+1);
+      const source = document.createElement("span"); source.textContent = pair.sourceText || "(မူရင်းစာသား မရှိ)";
+      const translated = document.createElement("span"); translated.textContent = pair.translationText || "(ဘာသာပြန် မရှိ)";
+      card.append(head, source, translated);
+      card.addEventListener("click", () => studioSelect(pair.id));
+      card.addEventListener("dragstart", e => { studioSelect(pair.id); e.dataTransfer.setData("text/plain", pair.id); });
+      host.append(card);
+    });
+  }
+  function studioUpdateText(field, value) {
+    const input = studioInput();
+    const pair = studioPairs().find(p => p.id === studioSelectedId);
+    if (!pair) return;
+    studioSaveSnapshot();
+    if (field === "source") {
+      const extracted = history.extract?.output?.regions || [];
+      const source = extracted.find(s => String(s.bubble_id || s.id || "") === pair.id) ||
+        extracted.find(s => String(s.id || "") === String(pair.region.id || ""));
+      if (source) source.text = value;
+      pair.region.text = value;
+    } else pair.region.translated_text = value;
+    $("pipeline-input").value = json(input);
+    renderStudioPairs();
+    renderDraggableBubbles();
+  }
+  function loadStudioFonts() {
+    const source = $("typeset-font-family"), target = $("studio-font-family"), project = $("project-font-family");
+    if (!source || !target) return;
+    const options = [...source.options].map(o => ({value:o.value,label:o.textContent}));
+    [target, project].filter(Boolean).forEach(select => {
+      const wanted = select.value || source.value;
+      select.replaceChildren();
+      options.forEach(item => { const option=document.createElement("option"); option.value=item.value; option.textContent=item.label; select.append(option); });
+      if (options.some(o => o.value === wanted)) select.value = wanted;
+      else if (options.some(o => o.value === "Noto Sans Myanmar")) select.value = "Noto Sans Myanmar";
+    });
+  }
   function renderDraggableBubbles() {
     const overlay = $("typeset-drag-overlay"), image = $("pipeline-input-image");
     if (!overlay || !image) return;
@@ -208,7 +312,7 @@
       const box = document.createElement("div");
       box.className = "typeset-drag-box";
       box.textContent = region.translated_text;
-      box.title = "Drag ဆွဲပြီး bubble ထဲ နေရာချပါ";
+      box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";\n      box.dataset.regionId = String(region.bubble_id || region.id || "");\n      if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
       box.style.left = (Number(region.x || 0) * scale) + "px";
       box.style.top = (Number(region.y || 0) * scale) + "px";
       box.style.width = Math.max(24, Number(region.width || 0) * scale) + "px";
@@ -220,7 +324,7 @@
         event.preventDefault();
         box.setPointerCapture(event.pointerId);
         const sx = event.clientX, sy = event.clientY;
-        const ox = Number(region.x || 0), oy = Number(region.y || 0);
+        const ox = Number(region.x || 0), oy = Number(region.y || 0), ow = Number(region.width || 0), oh = Number(region.height || 0);
         const move = e => {
           region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
           region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
@@ -238,7 +342,7 @@
         box.addEventListener("pointerup", finish);
         box.addEventListener("pointercancel", finish);
       });
-      overlay.append(box);
+      const handle = document.createElement("span"); handle.className = "studio-resize-handle"; box.append(handle);\n      overlay.append(box);
     });
   }
   function renderBubbleGeometry() {
@@ -796,8 +900,8 @@
       $("pipeline-input").value = json(input);
     } catch (error) { message(error.message, true); }
   });
-  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); } });
-  $("pipeline-output").addEventListener("input", updatePreviews);
+  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); } });
+  $("pipeline-output").addEventListener("input", updatePreviews);\n  $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));\n  $("studio-translation-text").addEventListener("input", e => studioUpdateText("translation", e.target.value));\n  $("studio-font-family").addEventListener("change", e => { $("typeset-font-family").value=e.target.value; applyTypesetSettings(); renderDraggableBubbles(); });\n  $("studio-font-size").addEventListener("change", e => { $("typeset-font-size").value=e.target.value; applyTypesetSettings(); renderDraggableBubbles(); });\n  $("studio-undo").addEventListener("click", () => studioHistory("undo"));\n  $("studio-redo").addEventListener("click", () => studioHistory("redo"));\n  $("studio-fit").addEventListener("click", () => setZoom("input", 1));\n  $("input-zoom-viewport").addEventListener("dragover", e => { if (current === "typeset") e.preventDefault(); });\n  $("input-zoom-viewport").addEventListener("drop", e => { if (current !== "typeset") return; e.preventDefault(); const id=e.dataTransfer.getData("text/plain"); const pair=studioPairs().find(p=>p.id===id); if (!pair) return; const img=$("pipeline-input-image"); const rect=img.getBoundingClientRect(); const scale=img.clientWidth/img.naturalWidth; const x=Math.max(0,Math.round((e.clientX-rect.left)/scale)); const y=Math.max(0,Math.round((e.clientY-rect.top)/scale)); studioSaveSnapshot(); pair.region.x=x-Math.round(Number(pair.region.width||120)/2); pair.region.y=y-Math.round(Number(pair.region.height||60)/2); $("pipeline-input").value=json(studioInput()); studioSelect(id); renderDraggableBubbles(); });
   $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
   window.comicPipeline = { reload, selectStage, changePage };
   loadSystemFonts();
