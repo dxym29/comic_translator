@@ -914,7 +914,47 @@
     } catch (error) { message(error.message, true); }
   });
   $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); } });
-  $("pipeline-output").addEventListener("input", updatePreviews);\n  document.querySelectorAll("[data-studio-stage]").forEach(button => button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true))));\n  $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));\n  $("studio-translation-text").addEventListener("input", e => studioUpdateText("translation", e.target.value));\n  $("studio-font-family").addEventListener("change", e => { $("typeset-font-family").value=e.target.value; applyTypesetSettings(); renderDraggableBubbles(); });\n  $("studio-font-size").addEventListener("change", e => { $("typeset-font-size").value=e.target.value; applyTypesetSettings(); renderDraggableBubbles(); });\n  $("studio-undo").addEventListener("click", () => studioHistory("undo"));\n  $("studio-redo").addEventListener("click", () => studioHistory("redo"));\n  $("studio-fit").addEventListener("click", () => setZoom("input", 1));\n  $("input-zoom-viewport").addEventListener("dragover", e => { if (current === "typeset") e.preventDefault(); });\n  $("input-zoom-viewport").addEventListener("drop", e => { if (current !== "typeset") return; e.preventDefault(); const id=e.dataTransfer.getData("text/plain"); const pair=studioPairs().find(p=>p.id===id); if (!pair) return; const img=$("pipeline-input-image"); const rect=img.getBoundingClientRect(); const scale=img.clientWidth/img.naturalWidth; const x=Math.max(0,Math.round((e.clientX-rect.left)/scale)); const y=Math.max(0,Math.round((e.clientY-rect.top)/scale)); studioSaveSnapshot(); pair.region.x=x-Math.round(Number(pair.region.width||120)/2); pair.region.y=y-Math.round(Number(pair.region.height||60)/2); $("pipeline-input").value=json(studioInput()); studioSelect(id); renderDraggableBubbles(); });
+  $("pipeline-output").addEventListener("input", updatePreviews);
+  document.querySelectorAll("[data-studio-stage]").forEach(button =>
+    button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true)))
+  );
+  $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));
+  $("studio-translation-text").addEventListener("input", e => studioUpdateText("translation", e.target.value));
+  $("studio-font-family").addEventListener("change", e => {
+    $("typeset-font-family").value = e.target.value;
+    applyTypesetSettings();
+    renderDraggableBubbles();
+  });
+  $("studio-font-size").addEventListener("change", e => {
+    $("typeset-font-size").value = e.target.value;
+    applyTypesetSettings();
+    renderDraggableBubbles();
+  });
+  $("studio-undo").addEventListener("click", () => studioHistory("undo"));
+  $("studio-redo").addEventListener("click", () => studioHistory("redo"));
+  $("studio-fit").addEventListener("click", () => setZoom("input", 1));
+  $("input-zoom-viewport").addEventListener("dragover", e => {
+    if (current === "typeset") e.preventDefault();
+  });
+  $("input-zoom-viewport").addEventListener("drop", e => {
+    if (current !== "typeset") return;
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/plain");
+    const input = studioInput();
+    const region = (input.regions || []).find((r, i) => String(r.bubble_id || r.id || i + 1) === id);
+    if (!region) return;
+    const img = $("pipeline-input-image");
+    const rect = img.getBoundingClientRect();
+    const scale = img.clientWidth / img.naturalWidth;
+    const x = Math.max(0, Math.round((e.clientX - rect.left) / scale));
+    const y = Math.max(0, Math.round((e.clientY - rect.top) / scale));
+    studioSaveSnapshot();
+    region.x = x - Math.round(Number(region.width || 120) / 2);
+    region.y = y - Math.round(Number(region.height || 60) / 2);
+    $("pipeline-input").value = json(input);
+    studioSelect(id);
+    renderDraggableBubbles();
+  });
   $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
   window.comicPipeline = { reload, selectStage, changePage };
   loadSystemFonts();
