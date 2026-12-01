@@ -82,6 +82,7 @@ async function loadProjects() {
           window.__comicSelectedProjectId = null;
           workspace.hidden = true;
           document.getElementById("pipeline-workbench").hidden = true;
+          document.body.classList.remove("project-open");
         }
         await loadProjects();
       } catch (error) {
@@ -100,6 +101,7 @@ function openProject(project) {
   selectedProject = project;
   window.__comicSelectedProject = project;
   window.__comicSelectedProjectId = project.id;
+  document.body.classList.add("project-open");
   document.getElementById("pipeline-workbench").hidden = false;
   workspaceTitle.textContent = project.name;
   workspace.hidden = true;
@@ -127,6 +129,7 @@ document.getElementById("cancel-project-secondary").addEventListener("click", ()
 document.getElementById("close-workspace").addEventListener("click", () => {
   workspace.hidden = true;
   document.getElementById("pipeline-workbench").hidden = true;
+  document.body.classList.remove("project-open");
   selectedProject = null;
   window.__comicSelectedProject = null;
   window.__comicSelectedProjectId = null;
