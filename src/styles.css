@@ -188,3 +188,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .typeset-drag-overlay{position:absolute;top:0;left:0;z-index:5;pointer-events:none}
 .typeset-drag-box{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px;border:1px dashed #e5bd72;border-radius:5px;background:rgba(18,20,25,.72);color:#fff;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;cursor:move;touch-action:none;pointer-events:auto;user-select:none;text-shadow:0 1px 2px #000}
 .typeset-drag-box:active{border:2px solid #f3cf8d;background:rgba(20,24,32,.9)}
+\n
+/* Manual editing studio */
+.manual-studio{margin:0 0 16px;padding:13px;border:1px solid #3b414d;border-radius:11px;background:#11151c}
+.studio-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.studio-toolbar>div:first-child{display:grid;gap:5px}.studio-toolbar strong{font-size:12px;color:#e5e8ed}
+.studio-toolbar-actions{display:flex;gap:6px}.studio-toolbar-actions button{margin:0;padding:7px 10px;font-size:10px}
+.studio-layout{display:grid;grid-template-columns:minmax(170px,220px) minmax(280px,1fr) minmax(210px,260px);gap:10px;align-items:start}
+.studio-pairs,.studio-canvas-panel,.studio-inspector{min-width:0;border:1px solid #343b47;border-radius:8px;background:#181d26;padding:10px}
+.studio-panel-heading{display:flex;justify-content:space-between;align-items:center;color:#e4c48e;font-size:11px;font-weight:700;margin-bottom:9px}
+.studio-panel-heading small{font-size:9px;color:#9299a5;font-weight:400}
+.studio-pair-list{display:grid;gap:7px;max-height:590px;overflow:auto}
+.studio-pair{display:grid;gap:5px;text-align:left;padding:9px;border:1px solid #343b47;border-radius:7px;background:#11161e;color:#e4e7ec;cursor:pointer;min-width:0}
+.studio-pair.selected{border-color:#d6ad70;background:#29251f}
+.studio-pair strong{font-size:10px;color:#d8b77e}.studio-pair span{font-size:10px;line-height:1.5;overflow-wrap:anywhere;max-height:55px;overflow:hidden}
+.studio-canvas-heading{display:grid;gap:4px;margin-bottom:8px}.studio-canvas-heading strong{font-size:11px}.studio-canvas-heading small,.studio-empty{font-size:9px;color:#969daa;line-height:1.5}
+.studio-inspector>label,.studio-font-control label{display:grid;gap:6px;margin:0 0 10px;font-size:10px;color:#abb3bf}
+.studio-inspector textarea,.studio-inspector select,.studio-inspector input{width:100%;min-width:0;background:#10141b;color:#f0f2f5;border:1px solid #3b4350;border-radius:6px;padding:8px;font:11px/1.65 "Noto Sans Myanmar","Segoe UI",sans-serif}
+.studio-font-control{display:grid;grid-template-columns:1fr 85px;gap:8px}
+.studio-inspector .settings-hint{margin-top:8px}
+.studio-output-preview{margin-top:14px;padding-top:12px;border-top:1px solid #343b47}
+.studio-output-preview>strong{font-size:11px}
+.studio-resize-handle{position:absolute;right:0;bottom:0;width:11px;height:11px;background:#f0c77f;border:1px solid #24201a;border-radius:2px;cursor:nwse-resize;z-index:2}
+.typeset-drag-box.selected{border:2px solid #f4cf91;background:rgba(38,32,23,.82)}
+@media(max-width:1100px){.studio-layout{grid-template-columns:180px minmax(250px,1fr)}.studio-inspector{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
+@media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-pair-list{max-height:180px;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-inspector{display:block}.studio-toolbar{align-items:flex-start;flex-direction:column}}
