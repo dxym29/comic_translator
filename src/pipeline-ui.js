@@ -163,7 +163,18 @@
           regions[index].text = area.value;
           $("pipeline-output").value = json(output);
         });
-        wrap.append(title, area);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "manual-text-delete";
+        remove.textContent = "စာသားအပိုင်း ဖျက်ရန်";
+        remove.title = "ဒီ OCR စာသားအပိုင်းကိုသာ ဖယ်ရှားမည်";
+        remove.addEventListener("click", () => {
+          regions.splice(index, 1);
+          $("pipeline-output").value = json(output);
+          renderManualEditors();
+          if (current === "extract") updatePreviews();
+        });
+        wrap.append(title, area, remove);
         host.append(wrap);
       });
     }
@@ -184,7 +195,18 @@
           translations[index].text = area.value;
           $("pipeline-output").value = json(output);
         });
-        wrap.append(title, area);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "manual-text-delete";
+        remove.textContent = "ဘာသာပြန်စာသား ဖျက်ရန်";
+        remove.title = "ဒီဘာသာပြန်စာသားအပိုင်းကိုသာ ဖယ်ရှားမည်";
+        remove.addEventListener("click", () => {
+          translations.splice(index, 1);
+          $("pipeline-output").value = json(output);
+          renderManualEditors();
+          if (current === "translate") updatePreviews();
+        });
+        wrap.append(title, area, remove);
         host.append(wrap);
       });
     }
