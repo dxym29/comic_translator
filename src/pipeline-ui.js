@@ -228,7 +228,7 @@
       return { region:r, id, sourceText: source?.text || r.text || "", translationText:r.translated_text || translation?.text || "" };
     });
   }
-  function studioSelect(id) {
+  function studioSelect(id, refreshOverlay = true) {
     studioSelectedId = String(id);
     const pair = studioPairs().find(p => p.id === studioSelectedId);
     if (!pair) return;
