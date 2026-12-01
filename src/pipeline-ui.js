@@ -134,7 +134,8 @@
     const image = $(target === "input" ? "pipeline-input-image" : "pipeline-output-image");
     image.style.transform = "none";
     image.style.width = (100 * zoomLevels[target]) + "%";
-    $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";\n    if (target === "output" && current === "typeset") renderDraggableBubbles();
+    $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
+    if (target === "output" && current === "typeset") renderDraggableBubbles();
   }
   function renderManualEditors() {
     let output = {};
@@ -426,6 +427,7 @@
       });
       if ([...select.options].some(option => option.value === currentFont)) select.value = currentFont;
       else if ([...select.options].some(option => option.value === "Noto Sans Myanmar")) select.value = "Noto Sans Myanmar";
+      loadStudioFonts();
     } catch (error) { message("System Font စာရင်းမရပါ — " + error.message, true); }
   }
   function updatePreviews() {
