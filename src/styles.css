@@ -277,3 +277,5 @@ body.project-open .studio-toolbar strong{font-size:13px}
  body.project-open .studio-preview-columns{grid-template-columns:1fr}
  body.project-open .studio-preview-columns .zoom-viewport{height:60vh}
 }
+
+body.project-open .studio-font-refresh{margin:-2px 0 10px;padding:7px 9px;font-size:10px;justify-self:start}body.project-open .typeset-drag-box.selected{background:rgba(38,32,23,.18);border:2px solid #f4cf91}body.project-open .studio-preview-columns .zoom-viewport img{display:block;width:100%;height:auto;max-width:none;object-fit:contain;margin:0 auto}
