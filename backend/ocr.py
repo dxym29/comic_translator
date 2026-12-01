@@ -93,6 +93,42 @@ def _box_from_polygon(polygon: Any) -> tuple[int, int, int, int] | None:
     return x1, y1, x2 - x1, y2 - y1
 
 
+def _speech_bubble_bounds(image: np.ndarray, text_bounds: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
+    """Find a closed speech-balloon outline enclosing an OCR text cluster."""
+    try:
+        import cv2
+        x, y, w, h = text_bounds
+        image_h, image_w = image.shape[:2]
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+        # Dark comic ink outlines become closed contours; a small close repairs tiny gaps.
+        ink = cv2.threshold(gray, 190, 255, cv2.THRESH_BINARY_INV)[1]
+        ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8), iterations=1)
+        contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        cx, cy = x + w / 2, y + h / 2
+        text_area = max(1, w * h)
+        candidates = []
+        for contour in contours:
+            bx, by, bw, bh = cv2.boundingRect(contour)
+            box_area = bw * bh
+            if bw < w * 1.25 or bh < h * 1.25:
+                continue
+            if bx > cx or by > cy or bx + bw < cx or by + bh < cy:
+                continue
+            if box_area < text_area * 1.5 or box_area > image_w * image_h * 0.45:
+                continue
+            if not (0.35 <= bw / max(1, bh) <= 4.5):
+                continue
+            if cv2.contourArea(contour) < text_area * 0.45:
+                continue
+            # Prefer the smallest enclosing outline, not a panel border or large background shape.
+            candidates.append((box_area, (bx, by, bw, bh)))
+        if not candidates:
+            return None
+        return min(candidates, key=lambda item: item[0])[1]
+    except Exception:
+        return None
+
+
 def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
     if image is None or image.size == 0:
         raise ValueError("The uploaded image is empty.")
@@ -196,13 +232,20 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
         y1 = min(regions[i]["y"] for i in members)
         x2 = max(regions[i]["x"] + regions[i]["width"] for i in members)
         y2 = max(regions[i]["y"] + regions[i]["height"] for i in members)
-        line_height = max(regions[i]["height"] for i in members)
-        pad_x = max(18, int(line_height * 1.8))
-        pad_y = max(14, int(line_height * 1.4))
-        bubble_x = max(0, x1 - pad_x)
-        bubble_y = max(0, y1 - pad_y)
-        bubble_x2 = min(int(image.shape[1]), x2 + pad_x)
-        bubble_y2 = min(int(image.shape[0]), y2 + pad_y)
+        # Use the actual enclosing balloon contour where detectable. OCR text bounds
+        # alone are too small and place the Myanmar lettering over the source text.
+        detected_bubble = _speech_bubble_bounds(image, (x1, y1, x2 - x1, y2 - y1))
+        if detected_bubble:
+            bubble_x, bubble_y, bubble_w, bubble_h = detected_bubble
+            bubble_x2, bubble_y2 = bubble_x + bubble_w, bubble_y + bubble_h
+        else:
+            line_height = max(regions[i]["height"] for i in members)
+            pad_x = max(18, int(line_height * 1.8))
+            pad_y = max(14, int(line_height * 1.4))
+            bubble_x = max(0, x1 - pad_x)
+            bubble_y = max(0, y1 - pad_y)
+            bubble_x2 = min(int(image.shape[1]), x2 + pad_x)
+            bubble_y2 = min(int(image.shape[0]), y2 + pad_y)
         for index in members:
             regions[index]["index"] = index
             regions[index]["reading_order"] = index + 1
