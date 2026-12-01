@@ -100,10 +100,15 @@
             </div>
           </div>
           <div class="stage-main">
-            <div class="pipeline-image-previews">
-              <div><strong>မူရင်း / Input Preview</strong><div class="zoom-tools"><button type="button" data-zoom="out" data-target="input">−</button><button type="button" data-zoom="reset" data-target="input">Fit</button><button type="button" data-zoom="in" data-target="input">＋</button><span id="input-zoom-label">100%</span></div><div class="zoom-viewport" id="input-zoom-viewport"><img id="pipeline-input-image" alt="Input page preview" hidden><div id="typeset-drag-overlay" class="typeset-drag-overlay" hidden></div><p id="pipeline-input-empty" class="preview-empty">ပုံမရှိသေးပါ</p></div></div>
-              <div><strong>ရလဒ် / Output Preview</strong><div class="zoom-tools"><button type="button" data-zoom="out" data-target="output">−</button><button type="button" data-zoom="reset" data-target="output">Fit</button><button type="button" data-zoom="in" data-target="output">＋</button><span id="output-zoom-label">100%</span></div><div class="zoom-viewport" id="output-zoom-viewport"><img id="pipeline-output-image" alt="Output page preview" hidden><p id="pipeline-output-empty" class="preview-empty">အဆင့်မလုပ်ရသေးပါ</p></div></div>
-            </div>
+            <section id="manual-studio" class="manual-studio">
+          <div class="studio-toolbar"><div><span class="eyebrow">MANUAL COMIC EDITING STUDIO</span><strong>စာသားနှင့် ဘာသာပြန်ကို ပုံပေါ်မှာ တိုက်ရိုက်ပြင်ဆင်ရန်</strong></div><div class="studio-toolbar-actions"><button id="studio-fit" class="secondary-button" type="button">Fit</button><button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button><button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button></div></div>
+          <div class="studio-layout">
+            <aside class="studio-pairs"><div class="studio-panel-heading">စာသားအတွဲများ <small id="studio-pair-count">0</small></div><div id="studio-pair-list" class="studio-pair-list"><p class="studio-empty">OCR ပြီးနောက် စာသားအတွဲများ ပေါ်လာပါမည်။</p></div></aside>
+            <div class="studio-canvas-panel"><div class="studio-canvas-heading"><strong>Preview · Mouse ဖြင့်ရွှေ့ / အရွယ်ချိန်</strong><small>စာသားကိုရွေးပြီး ဆွဲရွှေ့ပါ။ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းပါ။</small></div><div class="zoom-tools"><button type="button" data-zoom="out" data-target="input">−</button><button type="button" data-zoom="reset" data-target="input">Fit</button><button type="button" data-zoom="in" data-target="input">＋</button><span id="input-zoom-label">100%</span></div><div class="zoom-viewport" id="input-zoom-viewport"><img id="pipeline-input-image" alt="Input page preview" hidden><div id="typeset-drag-overlay" class="typeset-drag-overlay" hidden></div><p id="pipeline-input-empty" class="preview-empty">ပုံမရှိသေးပါ</p></div></div>
+            <aside class="studio-inspector"><div class="studio-panel-heading">Properties <small id="studio-selected-label">မရွေးရသေးပါ</small></div><label>မူရင်းစာသား<textarea id="studio-source-text" rows="4" placeholder="OCR မူရင်းစာသား"></textarea></label><label>မြန်မာဘာသာပြန်<textarea id="studio-translation-text" rows="5" placeholder="မြန်မာဘာသာပြန်"></textarea></label><div class="studio-font-control"><label>Font Family<select id="studio-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label><label>Font Size<input id="studio-font-size" type="number" min="14" max="160" value="42"></label></div><p class="settings-hint">ပြင်ဆင်ချက်များကို အဆင့် ၄ ၏ Input ထဲသို့ သိမ်းထားပြီး Typeset Run လုပ်သောအခါ ပုံဖိုင်ထဲသို့ တကယ်ရေးဆွဲပါမည်။</p></aside>
+          </div>
+          <div class="studio-output-preview"><strong>ရလဒ် / Output Preview</strong><div class="zoom-tools"><button type="button" data-zoom="out" data-target="output">−</button><button type="button" data-zoom="reset" data-target="output">Fit</button><button type="button" data-zoom="in" data-target="output">＋</button><span id="output-zoom-label">100%</span></div><div class="zoom-viewport" id="output-zoom-viewport"><img id="pipeline-output-image" alt="Output page preview" hidden><p id="pipeline-output-empty" class="preview-empty">အဆင့်မလုပ်ရသေးပါ</p></div></div>
+        </section>
             <section id="extract-text-panel" class="manual-text-panel" hidden><h3>အဆင့် ၁ · တွေ့ရှိသော မူရင်းစာသားများ</h3><p>OCR မှာ မှားနေတဲ့စာသားကို ဒီနေရာမှာ တိုက်ရိုက်ပြင်ပြီး “ပြင်ဆင်ချက် သိမ်းရန်” ကိုနှိပ်ပါ။</p><div id="extract-text-editor" class="manual-text-list"></div></section>
             <section id="translation-text-panel" class="manual-text-panel" hidden><h3>အဆင့် ၃ · မြန်မာဘာသာပြန်ရလဒ်</h3><p>ဘာသာပြန်စာသားကို တစ်ခုချင်းစီ ပြင်နိုင်ပါတယ်။ ပြီးရင် “ပြင်ဆင်ချက် သိမ်းရန်” ကိုနှိပ်ပါ။</p><div id="translation-text-editor" class="manual-text-list"></div></section>
             <section id="typeset-settings-panel" class="manual-settings-panel" hidden>
@@ -154,7 +159,7 @@
       </div>
       
       <label>Text insertion style<select name="typesetting_style"><option value="original_bubble">Original Bubble Style</option><option value="professional">Professional Typesetting</option></select></label>
-      <label>Myanmar font<select name="font_family"><option>Noto Sans Myanmar</option><option>Pyidaungsu</option><option>Padauk</option></select></label>
+      <label>Myanmar font<select name="font_family" id="project-font-family"><option>Noto Sans Myanmar</option></select></label>
       <p id="form-message" class="form-message"></p>
       <div class="dialog-actions"><button type="button" id="cancel-project-secondary" class="secondary-button">Cancel</button><button type="submit" class="primary-button">Create project</button></div>
     </form>
