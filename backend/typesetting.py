@@ -8,6 +8,7 @@ FONT_FILES = {
     "Noto Sans Myanmar": ["NotoSansMyanmar-Regular.ttf", "NotoSansMyanmar-VF.ttf"],
     "Pyidaungsu": ["Pyidaungsu.ttf", "Pyidaungsu Book.ttf"],
     "Padauk": ["Padauk-Regular.ttf", "Padauk.ttf"],
+    "Noto Serif Myanmar": ["NotoSerifMyanmar-Regular.ttf", "NotoSerifMyanmar.ttf"],
 }
 
 
@@ -17,6 +18,7 @@ def _font_path(name: str) -> str | None:
     roots = [
         Path("C:/Windows/Fonts"),
         Path.home() / "AppData/Local/Microsoft/Windows/Fonts",
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ComicTranslator" / "fonts",
         Path("/usr/share/fonts"),
         Path("/usr/local/share/fonts"),
     ]
