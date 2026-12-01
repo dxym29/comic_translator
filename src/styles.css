@@ -320,3 +320,11 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
  body.project-open .studio-inspector{position:static!important;width:100%!important}
  body.project-open .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:360px!important}
 }
+
+
+/* Per-item delete controls for OCR and translation review lists */
+.manual-text-row{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:12px;border:1px solid #343a46;border-radius:9px;background:#1b1f27}
+.manual-text-row>span{grid-column:1/-1;font-weight:700;color:#d9bb89}
+.manual-text-row textarea{grid-column:1/-1;width:100%;min-width:0}
+.manual-text-delete{grid-column:2;justify-self:end;border:1px solid #75433f;background:#30201f;color:#e8aaa1;border-radius:6px;padding:7px 11px;font:inherit;font-size:10px;cursor:pointer}
+.manual-text-delete:hover{background:#492825;border-color:#a35d55}
