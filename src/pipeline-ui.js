@@ -926,6 +926,7 @@
     applyTypesetSettings();
     renderDraggableBubbles();
   });
+  $("studio-font-refresh").addEventListener("click", () => loadSystemFonts());
   $("studio-font-size").addEventListener("change", e => {
     $("typeset-font-size").value = e.target.value;
     applyTypesetSettings();
