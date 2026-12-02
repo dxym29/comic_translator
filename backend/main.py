@@ -133,7 +133,20 @@ def project_image(project_id: str, path: str):
         raise HTTPException(status_code=403, detail="Image path is outside this project folder")
     if not candidate.is_file() or candidate.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}:
         raise HTTPException(status_code=404, detail="Project image not found")
-    return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")
+    return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")\n\n@app.get("/api/v1/projects/{project_id}/page-file")
+def download_project_page(project_id: str, path: str):
+    project = get_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    root = Path(project["storage_path"]).resolve()
+    candidate = Path(path).expanduser().resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Image path is outside this project folder")
+    if not candidate.is_file() or candidate.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+        raise HTTPException(status_code=404, detail="Page image not found")
+    return FileResponse(candidate, filename=candidate.name, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")
 
 @app.get("/api/v1/fonts")
 async def installed_fonts():
