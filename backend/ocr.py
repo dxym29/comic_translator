@@ -106,11 +106,17 @@ def _speech_bubble_bounds(image: np.ndarray, text_bounds: tuple[int, int, int, i
         contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         cx, cy = x + w / 2, y + h / 2
         text_area = max(1, w * h)
+        # A speech balloon should be reasonably close to its text cluster.
+        # Without this bound, the enclosing comic panel/page contour can be
+        # mistaken for a balloon, placing translated text outside the bubble.
+        max_bubble_area = min(image_w * image_h * 0.10, text_area * 100)
         candidates = []
         for contour in contours:
             bx, by, bw, bh = cv2.boundingRect(contour)
             box_area = bw * bh
             if bw < w * 1.25 or bh < h * 1.25:
+                continue
+            if box_area > max_bubble_area:
                 continue
             if bx > cx or by > cy or bx + bw < cx or by + bh < cy:
                 continue
