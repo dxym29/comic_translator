@@ -573,7 +573,7 @@
       if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.02);
     }
     if (current === "typeset") {
-      const settings = item.input || defaultInput("typeset");
+      const settings = draft?.input || item.input || defaultInput("typeset");
       $("typeset-font-family").value = settings.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar";
       $("typeset-font-size").value = settings.font_size || 42;
       $("typeset-style").value = settings.style || window.__comicSelectedProject?.typesetting_style || "original_bubble";
