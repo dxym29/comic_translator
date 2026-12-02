@@ -328,3 +328,6 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
 .manual-text-row textarea{grid-column:1/-1;width:100%;min-width:0}
 .manual-text-delete{grid-column:2;justify-self:end;border:1px solid #75433f;background:#30201f;color:#e8aaa1;border-radius:6px;padding:7px 11px;font:inherit;font-size:10px;cursor:pointer}
 .manual-text-delete:hover{background:#492825;border-color:#a35d55}
+
+.pipeline-manual-actions #pipeline-save-page{border-color:#8b744f;color:#f0d3a2}
+.pipeline-manual-actions #pipeline-save-page:disabled{opacity:.45;cursor:not-allowed}
