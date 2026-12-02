@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from .storage import connect, get_data_dir
 
 router = APIRouter(prefix="/api/v1", tags=["pipeline"])
-STAGES = ["import", "extract", "remove", "translate", "typeset", "export"]
+STAGES = ["import", "extract", "remove", "translate", "typeset", "layout", "export"]
 
 
 class StageInput(BaseModel):
@@ -556,6 +556,24 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
             line_spacing=float(data.get("line_spacing", 1.0)),
             outline_width=int(data.get("outline_width", 2)),
         )
+    if stage == "layout":
+        from .typesetting import render_page
+        output_path = str(data.get("output_path") or (
+            get_data_dir() / "projects" / project["id"] / "rendered" /
+            (Path(str(data.get("image_path", ""))).stem + "-free-layout.png")
+        ))
+        # This final canvas intentionally treats every text rectangle as free geometry.
+        # It renders onto the clean background and never substitutes OCR bubble coordinates.
+        return render_page(
+            str(data.get("image_path", "")), data.get("regions", []), output_path,
+            font_family=str(data.get("font_family") or project.get("font_family") or "Noto Sans Myanmar"),
+            style="professional", font_size=int(data.get("font_size", 42)),
+            text_color=str(data.get("text_color", "#171717")),
+            outline_color=str(data.get("outline_color", "#ffffff")),
+            alignment=str(data.get("alignment", "center")),
+            padding_ratio=0.0, line_spacing=float(data.get("line_spacing", 1.0)),
+            outline_width=int(data.get("outline_width", 2)),
+        )
     if stage == "export":
         from .exporting import export_chapter
         output_format = str(data.get("format", "zip")).lower()
@@ -716,7 +734,7 @@ def run_pipeline_stage(project_id: str, stage: str, payload: StageInput, chapter
         # Recover missing/stale image paths from this page's latest upstream
         # result, then from the original import record. This keeps a failed
         # manual attempt from blocking the rest of the page pipeline.
-        if stage in {"remove", "typeset"}:
+        if stage in {"remove", "typeset", "layout"}:
             candidate = Path(str(stage_input.get("image_path", ""))).expanduser()
             if not candidate.is_file():
                 latest = {item["stage"]: item for item in _latest(project_id, chapter_id)}
