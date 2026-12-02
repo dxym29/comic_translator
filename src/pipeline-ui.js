@@ -588,11 +588,24 @@
     if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); }
     updatePageNavigation();
   }
+  const stageDrafts = new Map();
+  function draftKey(stage = current, index = pageIndex) { return pageChapter(index) + "::" + stage; }
+  function rememberStageDraft(stage = current) {
+    if (!page() || stage === "export") return;
+    try {
+      stageDrafts.set(draftKey(stage), {
+        input: parseEditor("pipeline-input"),
+        output: parseEditor("pipeline-output")
+      });
+    } catch {}
+  }
   async function selectStage(stage) {
+    if (stage !== current) rememberStageDraft(current);
     current = stage;
+    const draft = stageDrafts.get(draftKey(stage));
     if (stage === "export") $("pipeline-input").value = json(await exportInput());
-    else $("pipeline-input").value = json(await prepareStage(stage));
-    $("pipeline-output").value = json(history[stage]?.output || {});
+    else $("pipeline-input").value = json(draft?.input || await prepareStage(stage));
+    $("pipeline-output").value = json(draft?.output || history[stage]?.output || {});
     showCurrent();
     progress(0, 0, labels[names.indexOf(stage)] + " ကို ရွေးထားသည်။", labels[names.indexOf(stage)], null);
   }
@@ -603,7 +616,7 @@
     $("page-next").disabled = running || pageIndex >= pages.length - 1;
     $("pipeline-auto").disabled = running || !pages.length;
     $("pipeline-run").disabled = running || !page();
-    $("pipeline-save").disabled = running || !page();
+    $("pipeline-save").disabled = running || !page();\n    $("pipeline-save-page").disabled = running || !page() || !history.typeset?.output?.image_path;
     $("pipeline-next").disabled = running || !page() || current === "export";
   }
   async function reload() {
@@ -642,7 +655,7 @@
       "/pipeline/" + stage + "/run?chapter_id=" + encodeURIComponent(chapterId), {
         method: "POST", body: JSON.stringify({ input })
       });
-    if (stage !== "export") history[stage] = result.run;
+    if (stage !== "export") { history[stage] = result.run; stageDrafts.delete(draftKey(stage)); }
     $("pipeline-input").value = json(input);
     $("pipeline-output").value = json(result.run.output);
     if (stage === "export") showExportLink(result.run.output);
@@ -875,6 +888,27 @@
     } catch (error) { message("အဆင့် မအောင်မြင်ပါ — " + error.message, true); }
   });
   $("pipeline-save").addEventListener("click", () => saveOutput().catch(error => message(error.message, true)));
+  $("pipeline-save-page").addEventListener("click", async () => {
+    try {
+      const output = current === "typeset" ? parseEditor("pipeline-output") : (history.typeset?.output || {});
+      const path = output.image_path || history.typeset?.output?.image_path;
+      if (!path) throw new Error("ဒီစာမျက်နှာမှာ Typeset Output မရှိသေးပါ။ အရင် Typeset Run လုပ်ပါ။");
+      const url = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
+        "/page-file?path=" + encodeURIComponent(path);
+      const response = await fetch(url);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || "PNG သိမ်းမရပါ။");
+      }
+      const blob = await response.blob();
+      const name = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\\.[^.]+$/, "") + "-mm.png";
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl; link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      message("ဒီစာမျက်နှာ PNG ကို သိမ်းပြီးပါပြီ။");
+    } catch (error) { message("PNG သိမ်းမရပါ — " + error.message, true); }
+  });
   $("pipeline-next").addEventListener("click", () => {
     const index = names.indexOf(current);
     if (index < names.length - 1) selectStage(names[index + 1]).catch(error => message(error.message, true));
