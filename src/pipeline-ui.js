@@ -173,6 +173,7 @@
           $("pipeline-output").value = json(output);
           renderManualEditors();
           if (current === "extract") updatePreviews();
+          persistCurrentStageOutput().catch(error => message("OCR စာသားဖျက်ပြီး သိမ်းမရပါ — " + error.message, true));
         });
         wrap.append(title, area, remove);
         host.append(wrap);
@@ -205,6 +206,7 @@
           $("pipeline-output").value = json(output);
           renderManualEditors();
           if (current === "translate") updatePreviews();
+          persistCurrentStageOutput().catch(error => message("ဘာသာပြန်စာသားဖျက်ပြီး သိမ်းမရပါ — " + error.message, true));
         });
         wrap.append(title, area, remove);
         host.append(wrap);
@@ -601,7 +603,10 @@
     } catch {}
   }
   async function selectStage(stage) {
-    if (stage !== current) rememberStageDraft(current);
+    if (stage !== current) {
+      rememberStageDraft(current);
+      await persistCurrentStageOutput();
+    }
     current = stage;
     const draft = stageDrafts.get(draftKey(stage));
     if (stage === "export") $("pipeline-input").value = json(await exportInput());
@@ -677,6 +682,20 @@
     renderStages();
     updatePreviews();
     message("ပြင်ဆင်ထားတဲ့ ရလဒ်ကို သိမ်းပြီးပါပြီ။");
+  }
+
+  async function persistCurrentStageOutput() {
+    if (!page() || current === "export" || !history[current]) return;
+    let output;
+    try { output = parseEditor("pipeline-output"); } catch { return; }
+    const editChapter = pageChapter(pageIndex);
+    const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
+      "/pipeline/" + current + "/output?chapter_id=" + encodeURIComponent(editChapter), {
+        method: "PUT", body: JSON.stringify({ output })
+      });
+    history[current] = result.run;
+    stageDrafts.delete(draftKey(current));
+    renderStages();
   }
   function addAutoLog(level, text) {
     const panel = $("auto-run-log");
@@ -843,6 +862,7 @@
   async function changePage(delta) {
     if (running || !pages.length) return;
     rememberStageDraft(current);
+    await persistCurrentStageOutput();
     pageIndex = Math.max(0, Math.min(pages.length - 1, pageIndex + delta));
     await loadPageHistory();
     showCurrent();
