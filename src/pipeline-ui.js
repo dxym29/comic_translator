@@ -1014,11 +1014,11 @@
     if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
   }, { passive: true });
   window.addEventListener("resize", () => {
-    if (current === "typeset") renderDraggableBubbles();
+    if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
   });
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => {
-      if (current === "typeset") renderDraggableBubbles();
+      if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
     }).observe($("pipeline-output-image"));
   }
   $("removal-mode").addEventListener("change", () => {
