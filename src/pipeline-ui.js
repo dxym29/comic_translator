@@ -323,7 +323,14 @@
     try { input = parseEditor("pipeline-input"); } catch {}
     const regions = Array.isArray(input.regions) ? input.regions : [];
     if (!regions.length) { overlay.hidden = true; return; }
+    // Keep the editable layer aligned with the image itself. The image can
+    // be centered and resized when the app is snapped or maximized.
+    const viewport = $("output-zoom-viewport");
+    const imageRect = image.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
     const scale = image.clientWidth / image.naturalWidth;
+    overlay.style.left = (imageRect.left - viewportRect.left + viewport.scrollLeft) + "px";
+    overlay.style.top = (imageRect.top - viewportRect.top + viewport.scrollTop) + "px";
     overlay.style.width = image.clientWidth + "px";
     overlay.style.height = image.clientHeight + "px";
     overlay.hidden = false;
@@ -982,6 +989,19 @@
       setZoom(target, zoomLevels[target] + (event.deltaY < 0 ? 0.1 : -0.1));
     }, { passive: false });
   });
+  // Re-align the editable overlay after window snapping, resizing, or scrolling.
+  const outputViewport = $("output-zoom-viewport");
+  outputViewport.addEventListener("scroll", () => {
+    if (current === "typeset") renderDraggableBubbles();
+  }, { passive: true });
+  window.addEventListener("resize", () => {
+    if (current === "typeset") renderDraggableBubbles();
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      if (current === "typeset") renderDraggableBubbles();
+    }).observe($("pipeline-output-image"));
+  }
   $("removal-mode").addEventListener("change", () => {
     if (current !== "remove") return;
     try {
