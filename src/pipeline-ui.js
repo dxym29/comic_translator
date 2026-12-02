@@ -555,11 +555,12 @@
   }
   function showCurrent() {
     const item = history[current] || {};
+    const draft = stageDrafts.get(draftKey(current));
     if (current !== "export") {
       const reusable = item.status && ["completed", "reviewed"].includes(item.status);
-      $("pipeline-input").value = json(reusable ? (item.input || defaultInput(current)) : defaultInput(current));
+      $("pipeline-input").value = json(draft?.input || (reusable ? (item.input || defaultInput(current)) : defaultInput(current)));
     }
-    $("pipeline-output").value = json(item.output || {});
+    $("pipeline-output").value = json(draft?.output || item.output || {});
     const model = $("inpainting-model");
     if (model) {
       model.closest("label").hidden = current !== "remove";
