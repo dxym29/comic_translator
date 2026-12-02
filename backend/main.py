@@ -133,7 +133,10 @@ def project_image(project_id: str, path: str):
         raise HTTPException(status_code=403, detail="Image path is outside this project folder")
     if not candidate.is_file() or candidate.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}:
         raise HTTPException(status_code=404, detail="Project image not found")
-    return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")\n\n@app.get("/api/v1/projects/{project_id}/page-file")
+    return FileResponse(candidate, media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream")
+
+
+@app.get("/api/v1/projects/{project_id}/page-file")
 def download_project_page(project_id: str, path: str):
     project = get_project(project_id)
     if project is None:
