@@ -808,7 +808,11 @@
       $("pipeline-pause").disabled = true;
       $("pipeline-stop").disabled = true;
       $("pipeline-pause").textContent = "Pause";
+      // After Auto Run, leave the user on the final rendered page in the editable Typeset stage.
+      const lastRendered = renderedPages.length ? renderedPages[renderedPages.length - 1].index - 1 : -1;
+      if (lastRendered >= 0) pageIndex = lastRendered;
       await loadPageHistory().catch(() => {});
+      current = "typeset";
       showCurrent();
       updatePageNavigation();
     }
@@ -912,9 +916,16 @@
   });
   $("pipeline-save").addEventListener("click", () => saveOutput().catch(error => message(error.message, true)));
   $("pipeline-save-page").addEventListener("click", async () => {
+    const button = $("pipeline-save-page");
     try {
-      const output = current === "typeset" ? parseEditor("pipeline-output") : (history.typeset?.output || {});
-      const path = output.image_path || history.typeset?.output?.image_path;
+      button.disabled = true;
+      // Render the latest mouse-adjusted positions and text before downloading.
+      let path = history.typeset?.output?.image_path || "";
+      if (current === "typeset") {
+        const latestInput = parseEditor("pipeline-input");
+        const rendered = await runStage("typeset", { input: latestInput });
+        path = rendered.image_path || path;
+      }
       if (!path) throw new Error("ဒီစာမျက်နှာမှာ Typeset Output မရှိသေးပါ။ အရင် Typeset Run လုပ်ပါ။");
       const url = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
         "/page-file?path=" + encodeURIComponent(path);
@@ -929,8 +940,9 @@
       const link = document.createElement("a");
       link.href = objectUrl; link.download = name; link.click();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-      message("ဒီစာမျက်နှာ PNG ကို သိမ်းပြီးပါပြီ။");
+      message("နောက်ဆုံးပြင်ဆင်ထားတဲ့ ဒီစာမျက်နှာ PNG ကို သိမ်းပြီးပါပြီ။");
     } catch (error) { message("PNG သိမ်းမရပါ — " + error.message, true); }
+    finally { updatePageNavigation(); }
   });
   $("pipeline-next").addEventListener("click", () => {
     const index = names.indexOf(current);
