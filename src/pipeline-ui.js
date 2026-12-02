@@ -338,7 +338,7 @@
       if (!region.translated_text) return;
       const box = document.createElement("div");
       box.className = "typeset-drag-box";
-      box.textContent = region.translated_text;
+      box.textContent = current === "layout" && history.layout?.output?.image_path ? "" : region.translated_text;
       box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
       box.dataset.regionId = String(region.bubble_id || region.id || "");
       if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
@@ -379,6 +379,7 @@
           $("pipeline-input").value = json(input);
           renderStudioPairs();
           renderBubbleGeometry();
+          if (current === "layout") runStage("layout", { input }).catch(error => message("Free Layout ပြန်ရေးဆွဲမရပါ — " + error.message, true));
         };
         box.addEventListener("pointermove", move);
         box.addEventListener("pointerup", finish);
@@ -468,7 +469,9 @@
     const source = page()?.image_path || "";
     const originalPath = source;
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
-    const outPath = ["typeset", "layout"].includes(current) ? cleanPath : (imagePath(output) || cleanPath);
+    const outPath = current === "layout" && history.layout?.output?.image_path
+      ? history.layout.output.image_path
+      : (current === "typeset" ? cleanPath : (imagePath(output) || cleanPath));
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
