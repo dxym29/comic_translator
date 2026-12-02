@@ -337,7 +337,8 @@
     regions.forEach(region => {
       if (!region.translated_text) return;
       const box = document.createElement("div");
-      box.className = "typeset-drag-box";
+      const renderedLayout = current === "layout" && Boolean(history.layout?.output?.image_path);
+      box.className = "typeset-drag-box" + (renderedLayout ? " free-layout-box" : "");
       box.textContent = current === "layout" && history.layout?.output?.image_path ? "" : region.translated_text;
       box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
       box.dataset.regionId = String(region.bubble_id || region.id || "");
