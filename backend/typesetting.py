@@ -148,10 +148,13 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         if group_id not in grouped:
             grouped[group_id] = dict(item)
             grouped[group_id]["translated_text"] = text
-            grouped[group_id]["x"] = int(item.get("bubble_x", item.get("x", 0)))
-            grouped[group_id]["y"] = int(item.get("bubble_y", item.get("y", 0)))
-            grouped[group_id]["width"] = int(item.get("bubble_width", item.get("width", 0)))
-            grouped[group_id]["height"] = int(item.get("bubble_height", item.get("height", 0)))
+            # Manual Studio edits the live x/y/width/height fields. Prefer those
+            # values over the original OCR bubble_* geometry so the rendered PNG
+            # matches the user's final drag/resize adjustments.
+            grouped[group_id]["x"] = int(item.get("x", item.get("bubble_x", 0)))
+            grouped[group_id]["y"] = int(item.get("y", item.get("bubble_y", 0)))
+            grouped[group_id]["width"] = int(item.get("width", item.get("bubble_width", 0)))
+            grouped[group_id]["height"] = int(item.get("height", item.get("bubble_height", 0)))
         elif item.get("bubble_id"):
             grouped[group_id]["translated_text"] += " " + text
 
