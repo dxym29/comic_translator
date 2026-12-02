@@ -331,3 +331,21 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
 
 .pipeline-manual-actions #pipeline-save-page{border-color:#8b744f;color:#f0d3a2}
 .pipeline-manual-actions #pipeline-save-page:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Make per-region delete controls unmistakably visible in the manual OCR/translation lists. */
+.manual-text-row .manual-text-delete{
+  display:inline-flex!important;
+  grid-column:1/-1!important;
+  justify-self:start!important;
+  align-items:center;
+  min-height:34px;
+  margin-top:2px;
+  padding:8px 13px;
+  font-size:11px;
+  font-weight:700;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:1;
+}
+#pipeline-save-page{white-space:nowrap;min-height:36px}
