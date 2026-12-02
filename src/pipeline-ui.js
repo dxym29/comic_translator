@@ -1,6 +1,6 @@
 (() => {
-  const names = ["extract", "remove", "translate", "typeset", "export"];
-  const labels = ["စာသားရှာဖွေခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာဘာသာပြန်ခြင်း", "မြန်မာစာထည့်ခြင်း", "ဖိုင်ထုတ်ခြင်း"];
+  const names = ["extract", "remove", "translate", "typeset", "layout", "export"];
+  const labels = ["စာသားရှာဖွေခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာဘာသာပြန်ခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း", "ဖိုင်ထုတ်ခြင်း"];
   const $ = id => document.getElementById(id);
   const list = $("pipeline-stage-list");
   if (!list) return;
@@ -316,7 +316,7 @@
     const overlay = $("typeset-drag-overlay"), image = $("pipeline-output-image");
     if (!overlay || !image) return;
     overlay.replaceChildren();
-    if (current !== "typeset" || !image.naturalWidth || !image.clientWidth) {
+    if (!["typeset", "layout"].includes(current) || !image.naturalWidth || !image.clientWidth) {
       overlay.hidden = true; return;
     }
     let input = {};
@@ -428,7 +428,7 @@
     });
   }
   function applyTypesetSettings() {
-    if (current !== "typeset") return;
+    if (!["typeset", "layout"].includes(current)) return;
     try {
       const input = parseEditor("pipeline-input");
       input.font_family = $("typeset-font-family").value;
@@ -468,11 +468,11 @@
     const source = page()?.image_path || "";
     const originalPath = source;
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
-    const outPath = current === "typeset" ? cleanPath : (imagePath(output) || cleanPath);
+    const outPath = ["typeset", "layout"].includes(current) ? cleanPath : (imagePath(output) || cleanPath);
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
-    if (current === "typeset") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
+    if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
@@ -534,6 +534,20 @@
         outline_color: "#ffffff"
       };
     }
+    if (stage === "layout") {
+      const savedTypeset = stageDrafts.get(draftKey("typeset"))?.input || history.typeset?.input || defaultInput("typeset");
+      return {
+        image_path: history.remove?.output?.image_path || history.extract?.output?.image_path || source,
+        regions: (savedTypeset.regions || []).map(region => ({ ...region })),
+        font_family: savedTypeset.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar",
+        font_size: savedTypeset.font_size || 42,
+        alignment: savedTypeset.alignment || "center",
+        text_color: savedTypeset.text_color || "#171717",
+        outline_color: savedTypeset.outline_color || "#ffffff",
+        outline_width: savedTypeset.outline_width ?? 2,
+        line_spacing: savedTypeset.line_spacing || 1
+      };
+    }
     return {};
   }
   async function exportInput() {
@@ -541,8 +555,9 @@
     for (let i = 0; i < pages.length; i++) {
       const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
         "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(i)));
+      const layout = (result.stages || []).find(item => item.name === "layout");
       const typeset = (result.stages || []).find(item => item.name === "typeset");
-      const path = typeset?.output?.image_path;
+      const path = layout?.output?.image_path || typeset?.output?.image_path;
       if (path) outputs.push({ index: outputs.length + 1, image_path: path });
     }
     return {
@@ -581,8 +596,8 @@
       const padding = $("mask-padding");
       if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.02);
     }
-    if (current === "typeset") {
-      const settings = draft?.input || item.input || defaultInput("typeset");
+    if (["typeset", "layout"].includes(current)) {
+      const settings = draft?.input || item.input || defaultInput(current === "layout" ? "layout" : "typeset");
       $("typeset-font-family").value = settings.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar";
       $("typeset-font-size").value = settings.font_size || 42;
       $("typeset-style").value = settings.style || window.__comicSelectedProject?.typesetting_style || "original_bubble";
@@ -595,7 +610,7 @@
     }
     renderStages();
     updatePreviews();
-    if (current === "typeset") { renderBubbleGeometry(); renderDraggableBubbles(); }
+    if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderDraggableBubbles(); }
     updatePageNavigation();
   }
   const stageDrafts = new Map();
@@ -630,7 +645,7 @@
     $("pipeline-auto").disabled = running || !pages.length;
     $("pipeline-run").disabled = running || !page();
     $("pipeline-save").disabled = running || !page();
-    $("pipeline-save-page").disabled = running || !page() || !history.typeset?.output?.image_path;
+    $("pipeline-save-page").disabled = running || !page() || !(history.layout?.output?.image_path || history.typeset?.output?.image_path);
     $("pipeline-next").disabled = running || !page() || current === "export";
   }
   async function reload() {
@@ -733,7 +748,7 @@
     $("pipeline-pause").disabled = false;
     $("pipeline-stop").disabled = false;
     updatePageNavigation();
-    const steps = ["extract", "remove", "translate", "typeset"];
+    const steps = ["extract", "remove", "translate", "typeset", "layout"];
     const total = pages.length * steps.length + 1;
     let done = 0;
     let failedPages = 0;
@@ -773,7 +788,7 @@
             done++;
             addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " အောင်မြင်ပြီး သိမ်းဆည်းပြီးပါပြီ။");
             progress(done, total, "စာမျက်နှာ " + (p + 1) + "/" + pages.length + " — " + stageLabel + " ပြီးပါပြီ။", stageLabel, p + 1);
-            if (stage === "typeset" && output.image_path) {
+            if (stage === "layout" && output.image_path) {
               renderedPages.push({ index: p + 1, image_path: output.image_path });
             }
           } catch (error) {
@@ -824,7 +839,7 @@
       const lastRendered = renderedPages.length ? renderedPages[renderedPages.length - 1].index - 1 : -1;
       if (lastRendered >= 0) pageIndex = lastRendered;
       await loadPageHistory().catch(() => {});
-      current = "typeset";
+      current = "layout";
       showCurrent();
       updatePageNavigation();
     }
@@ -932,8 +947,12 @@
     try {
       button.disabled = true;
       // Render the latest mouse-adjusted positions and text before downloading.
-      let path = history.typeset?.output?.image_path || "";
-      if (current === "typeset") {
+      let path = history.layout?.output?.image_path || history.typeset?.output?.image_path || "";
+      if (current === "layout") {
+        const latestInput = parseEditor("pipeline-input");
+        const rendered = await runStage("layout", { input: latestInput });
+        path = rendered.image_path || path;
+      } else if (current === "typeset") {
         const latestInput = parseEditor("pipeline-input");
         const rendered = await runStage("typeset", { input: latestInput });
         path = rendered.image_path || path;
@@ -1030,7 +1049,7 @@
       $("pipeline-input").value = json(input);
     } catch (error) { message(error.message, true); }
   });
-  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "typeset") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); } });
+  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); } });
   $("pipeline-output").addEventListener("input", updatePreviews);
   document.querySelectorAll("[data-studio-stage]").forEach(button =>
     button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true)))
@@ -1055,7 +1074,7 @@
     if (current === "typeset") e.preventDefault();
   });
   $("output-zoom-viewport").addEventListener("drop", e => {
-    if (current !== "typeset") return;
+    if (!["typeset", "layout"].includes(current)) return;
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
     const input = studioInput();
