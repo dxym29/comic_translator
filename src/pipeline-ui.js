@@ -135,7 +135,7 @@
     image.style.transform = "none";
     image.style.width = (100 * zoomLevels[target]) + "%";
     $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
-    if (target === "output" && current === "typeset") renderDraggableBubbles();
+    if (target === "output" && ["typeset", "layout"].includes(current)) renderDraggableBubbles();
   }
   function renderManualEditors() {
     let output = {};
@@ -145,7 +145,7 @@
     const typesetPanel = $("typeset-settings-panel");
     extractPanel.hidden = current !== "extract";
     translationPanel.hidden = current !== "translate";
-    typesetPanel.hidden = current !== "typeset";
+    typesetPanel.hidden = !["typeset", "layout"].includes(current);
     if (current === "extract") {
       const regions = Array.isArray(output.regions) ? output.regions : [];
       const host = $("extract-text-editor");
@@ -1011,7 +1011,7 @@
   // Re-align the editable overlay after window snapping, resizing, or scrolling.
   const outputViewport = $("output-zoom-viewport");
   outputViewport.addEventListener("scroll", () => {
-    if (current === "typeset") renderDraggableBubbles();
+    if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
   }, { passive: true });
   window.addEventListener("resize", () => {
     if (current === "typeset") renderDraggableBubbles();
@@ -1071,7 +1071,7 @@
   $("studio-redo").addEventListener("click", () => studioHistory("redo"));
   $("studio-fit").addEventListener("click", () => { setZoom("input", 1); setZoom("output", 1); });
   $("output-zoom-viewport").addEventListener("dragover", e => {
-    if (current === "typeset") e.preventDefault();
+    if (["typeset", "layout"].includes(current)) e.preventDefault();
   });
   $("output-zoom-viewport").addEventListener("drop", e => {
     if (!["typeset", "layout"].includes(current)) return;
