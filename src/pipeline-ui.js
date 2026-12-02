@@ -694,7 +694,12 @@
         method: "PUT", body: JSON.stringify({ output })
       });
     history[current] = result.run;
-    stageDrafts.delete(draftKey(current));
+    // Keep the stage input draft too (notably manually dragged Typeset positions)
+    // while persisting the editable output to the local project history.
+    stageDrafts.set(draftKey(current), {
+      input: parseEditor("pipeline-input"),
+      output
+    });
     renderStages();
   }
   function addAutoLog(level, text) {
