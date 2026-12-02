@@ -616,7 +616,8 @@
     $("page-next").disabled = running || pageIndex >= pages.length - 1;
     $("pipeline-auto").disabled = running || !pages.length;
     $("pipeline-run").disabled = running || !page();
-    $("pipeline-save").disabled = running || !page();\n    $("pipeline-save-page").disabled = running || !page() || !history.typeset?.output?.image_path;
+    $("pipeline-save").disabled = running || !page();
+    $("pipeline-save-page").disabled = running || !page() || !history.typeset?.output?.image_path;
     $("pipeline-next").disabled = running || !page() || current === "export";
   }
   async function reload() {
@@ -840,6 +841,7 @@
   }
   async function changePage(delta) {
     if (running || !pages.length) return;
+    rememberStageDraft(current);
     pageIndex = Math.max(0, Math.min(pages.length - 1, pageIndex + delta));
     await loadPageHistory();
     showCurrent();
