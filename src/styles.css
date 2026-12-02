@@ -349,3 +349,7 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
   z-index:1;
 }
 #pipeline-save-page{white-space:nowrap;min-height:36px}
+
+/* Free Layout uses the real rendered PNG as its text layer; keep only editable outlines above it. */
+.typeset-drag-box.free-layout-box{background:transparent;color:transparent;text-shadow:none;border:1px dashed rgba(229,189,114,.9)}
+.typeset-drag-box.free-layout-box.selected{background:transparent;border:2px solid #f4cf91}
