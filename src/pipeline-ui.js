@@ -141,12 +141,8 @@
   function renderManualEditors() {
     let output = {};
     try { output = parseEditor("pipeline-output"); } catch {}
-    const extractPanel = $("extract-text-panel");
-    const translationPanel = $("translation-text-panel");
     const typesetPanel = $("typeset-settings-panel");
-    extractPanel.hidden = true;
-    translationPanel.hidden = true;
-    typesetPanel.hidden = current !== "layout";
+    if (typesetPanel) typesetPanel.hidden = current !== "layout";
     if (current === "extract") {
       const regions = Array.isArray(output.regions) ? output.regions : [];
       const host = $("extract-text-editor");
@@ -600,6 +596,7 @@
     return defaultInput(stage);
   }
   function showCurrent() {
+    $("manual-studio").dataset.stage = current;
     const item = history[current] || {};
     const draft = stageDrafts.get(draftKey(current));
     if (current !== "export") {
