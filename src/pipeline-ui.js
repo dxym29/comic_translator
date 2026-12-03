@@ -136,7 +136,7 @@
     image.style.transform = "none";
     image.style.width = (100 * zoomLevels[target]) + "%";
     $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
-    if (target === "output" && ["typeset", "layout"].includes(current)) renderDraggableBubbles();
+    if (target === "output" && current === "layout") renderDraggableBubbles();
   }
   function renderManualEditors() {
     let output = {};
@@ -650,7 +650,7 @@
     $("pipeline-auto").disabled = running || !pages.length;
     $("pipeline-run").disabled = running || !page();
     $("pipeline-save").disabled = running || !page();
-    $("pipeline-save-page").disabled = running || !page() || !(history.layout?.output?.image_path || history.typeset?.output?.image_path);
+    $("pipeline-save-page").disabled = running || !page() || !(history.typeset?.output?.image_path || history.layout?.output?.image_path);
     $("pipeline-next").disabled = running || !page() || current === "layout";
   }
   async function reload() {
@@ -758,7 +758,7 @@
     const total = pages.length * steps.length + 1;
     let done = 0;
     let failedPages = 0;
-    let exported = false;
+    
     try {
       await waitIfPaused();
       progress(0, total, "AI က စာအုပ်ရဲ့ genre၊ tone၊ ဇာတ်ကောင်နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်…", "Book Profile", 0);
@@ -814,9 +814,7 @@
       const summary = "ပြီးဆုံးပါပြီ — အောင်မြင်သော " + (renderedPages.length) + " မျက်နှာ၊ Error/Skip " + failedPages + " မျက်နှာ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။";
       addAutoLog("INFO", summary);
       message(summary, failedPages > 0);
-      if (!exported && renderedPages.length) {
-        progress(done, total, "စာမျက်နှာများကို သိမ်းထားပြီးဖြစ်သည်။ Export ကို ပြန်စမ်းနိုင်သည်။", "Export Error", pages.length);
-      }
+      
     } catch (error) {
       addAutoLog("ERROR", stopRequested ? "အသုံးပြုသူက ရပ်တန့်ခဲ့သည်။ " + error.message : "လုပ်ငန်းစဉ်အတွင်း မမျှော်လင့်ထားသော error: " + error.message);
       message(stopRequested ? "လုပ်ငန်းစဉ်ကို ရပ်ထားပါတယ်။ ပြီးပြီးသားရလဒ်တွေကို သိမ်းထားပါတယ်။" : "Auto Run အတွင်း အမှားရှိသည်။ Log ကိုစစ်ပါ။ " + error.message, true);
@@ -897,7 +895,7 @@
       $("export-destination-label").textContent = "Default: Project folder";
       $("show-export-location").hidden = true;
     }
-    if (current === "export") exportInput().then(input => $("pipeline-input").value = json(input)).catch(error => message(error.message, true));
+    
   });
   $("choose-export-destination").addEventListener("click", async () => {
     const format = $("export-format").value || "cbz";
@@ -911,7 +909,7 @@
       selectedExportPath = chosen; selectedExportFormat = format;
       $("export-destination-label").textContent = chosen;
       $("show-export-location").hidden = true;
-      if (current === "export") $("pipeline-input").value = json(await exportInput());
+      
       message("Export သိမ်းမည့်နေရာ သတ်မှတ်ပြီးပါပြီ။");
     } catch (error) { message("Export destination မရွေးနိုင်ပါ — " + error.message, true); }
   });
@@ -1003,11 +1001,11 @@
     if (current === "layout") renderDraggableBubbles();
   }, { passive: true });
   window.addEventListener("resize", () => {
-    if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
+    if (current === "layout") renderDraggableBubbles();
   });
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => {
-      if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
+      if (current === "layout") renderDraggableBubbles();
     }).observe($("pipeline-output-image"));
   }
   $("removal-mode").addEventListener("change", () => {
