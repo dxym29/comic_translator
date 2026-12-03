@@ -295,9 +295,16 @@
       const output={...(history.extract_translate?.output||{}),image_path:currentInput.image_path||page()?.image_path||"",regions:currentInput.regions,translations:currentInput.regions.map(r=>({id:String(r.bubble_id||r.id||""),text:String(r.translated_text||""),kind:r.kind||"dialogue"}))};
       await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract_translate/output?chapter_id="+encodeURIComponent(pageChapter(pageIndex)),{method:"PUT",body:JSON.stringify({output})});
       history.extract_translate={stage:"extract_translate",status:"reviewed",input:currentInput,output,manual:true};
+      if(history.typeset?.output?.image_path){
+        const typesetInput={...(history.typeset.input||defaultInput("typeset")),image_path:history.remove?.output?.image_path||history.extract?.output?.image_path||currentInput.image_path,regions:currentInput.regions.map(r=>({...r}))};
+        await runStage("typeset",{input:typesetInput,silent:true});
+      }
     }
-    const layoutDraft=current==="layout"?parseEditor("pipeline-input"):(stageDrafts.get(draftKey("layout"))?.input||null);
-    if(layoutDraft?.regions?.length) await runStage("layout",{input:layoutDraft,silent:true});
+    let layoutDraft=current==="layout"?parseEditor("pipeline-input"):(stageDrafts.get(draftKey("layout"))?.input||null);
+    if(layoutDraft?.regions?.length){
+      if(currentInput?.regions?.length){const byId=new Map(currentInput.regions.map(r=>[String(r.bubble_id||r.id),r]));layoutDraft={...layoutDraft,regions:layoutDraft.regions.map(r=>({...r,translated_text:byId.get(String(r.bubble_id||r.id))?.translated_text??r.translated_text}))};}
+      await runStage("layout",{input:layoutDraft,silent:true});
+    }
     const input=await exportInput();
     if(!input.pages.length) throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");
     const output=await runStage("export",{input,silent:false});
