@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from .storage import connect, get_data_dir
 
 router = APIRouter(prefix="/api/v1", tags=["pipeline"])
-STAGES = ["import", "extract", "remove", "translate", "typeset", "layout", "export"]
+STAGES = ["import", "extract", "translate", "extract_translate", "remove", "typeset", "layout", "export"]
 
 
 class StageInput(BaseModel):
