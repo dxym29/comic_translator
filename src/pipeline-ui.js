@@ -1,6 +1,7 @@
 (() => {
   const names = ["extract_translate", "remove", "typeset", "layout"];
   const labels = ["စာသားရှာဖွေခြင်း + မြန်မာဘာသာပြန်ခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း"];
+  const stageNumbers = [1, 2, 4, 5];
   const $ = id => document.getElementById(id);
   const list = $("pipeline-stage-list");
   if (!list) return;
@@ -74,7 +75,7 @@
       const button = document.createElement("button");
       button.className = "pipeline-stage" + (stage === current ? " active" : "");
       const status = item.status || "pending";
-      button.innerHTML = '<span class="pipeline-stage-number">' + String(index + 1).padStart(2, "0") +
+      button.innerHTML = '<span class="pipeline-stage-number">' + String(stageNumbers[index]).padStart(2, "0") +
         '</span><span class="pipeline-stage-title"></span><small class="pipeline-stage-status"></small>';
       button.querySelector(".pipeline-stage-title").textContent = labels[index];
       button.querySelector(".pipeline-stage-status").textContent = statusNames[status] || status;
@@ -170,7 +171,7 @@
           $("pipeline-output").value = json(output);
           renderManualEditors();
           if (current === "extract") updatePreviews();
-          persistCurrentStageOutput().catch(error => message("OCR စာသားဖျက်ပြီး သိမ်းမရပါ — " + error.message, true));
+          
         });
         wrap.append(title, area, remove);
         host.append(wrap);
@@ -203,7 +204,7 @@
           $("pipeline-output").value = json(output);
           renderManualEditors();
           if (current === "translate") updatePreviews();
-          persistCurrentStageOutput().catch(error => message("ဘာသာပြန်စာသားဖျက်ပြီး သိမ်းမရပါ — " + error.message, true));
+          
         });
         wrap.append(title, area, remove);
         host.append(wrap);
@@ -295,7 +296,8 @@
       await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract_translate/output?chapter_id="+encodeURIComponent(pageChapter(pageIndex)),{method:"PUT",body:JSON.stringify({output})});
       history.extract_translate={stage:"extract_translate",status:"reviewed",input:currentInput,output,manual:true};
     }
-    if(current==="layout"){const layoutInput=parseEditor("pipeline-input");await runStage("layout",{input:layoutInput,silent:true});}
+    const layoutDraft=current==="layout"?parseEditor("pipeline-input"):(stageDrafts.get(draftKey("layout"))?.input||null);
+    if(layoutDraft?.regions?.length) await runStage("layout",{input:layoutDraft,silent:true});
     const input=await exportInput();
     if(!input.pages.length) throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");
     const output=await runStage("export",{input,silent:false});
