@@ -8,6 +8,7 @@
 
   let current = "extract_translate";
   let history = {};
+  const pageHistories = new Map();
   let importRecord = null;
   let pages = [];
   let pageIndex = 0;
@@ -63,10 +64,13 @@
   async function loadPageHistory() {
     history = {};
     if (!page()) return;
+    const cached = pageHistories.get(pageIndex);
+    if (cached) { history = { ...cached }; return; }
     const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
       "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(pageIndex)));
     for (const item of result.stages || []) history[item.name] = item;
     history.extract_translate = history.extract_translate || combineHistory(history.extract, history.translate);
+    pageHistories.set(pageIndex, { ...history });
   }
   function renderStages() {
     list.innerHTML = "";
@@ -287,7 +291,7 @@
   }
   function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
   function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
-  async function runCombinedStage(input){const cid=pageChapter(pageIndex);const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();return combined.output}
+  async function runCombinedStage(input){const cid=pageChapter(pageIndex);const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;pageHistories.set(pageIndex,{...history});const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();return combined.output}
   async function saveProject(){
     const draft=stageDrafts.get(draftKey("extract_translate"));
     const currentInput=current==="extract_translate"?parseEditor("pipeline-input"):(draft?.input||null);
@@ -304,6 +308,18 @@
     if(layoutDraft?.regions?.length){
       if(currentInput?.regions?.length){const byId=new Map(currentInput.regions.map(r=>[String(r.bubble_id||r.id),r]));layoutDraft={...layoutDraft,regions:layoutDraft.regions.map(r=>({...r,translated_text:byId.get(String(r.bubble_id||r.id))?.translated_text??r.translated_text}))};}
       await runStage("layout",{input:layoutDraft,silent:true});
+    }
+    pageHistories.set(pageIndex,{...history});
+    // Save all completed page-stage records only after the user presses Project Save.
+    for(let i=0;i<pages.length;i++){
+      const records=pageHistories.get(i)||{};
+      for(const stage of ["extract","translate","extract_translate","remove","typeset","layout"]){
+        const record=records[stage];
+        if(!record?.output) continue;
+        await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/"+stage+"/output?chapter_id="+encodeURIComponent(pageChapter(i)),{
+          method:"PUT",body:JSON.stringify({input:record.input||{},output:record.output})
+        });
+      }
     }
     const input=await exportInput();
     if(!input.pages.length) throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");
@@ -902,6 +918,7 @@
   async function changePage(delta) {
     if (running || !pages.length) return;
     rememberStageDraft(current);
+    pageHistories.set(pageIndex, { ...history });
     pageIndex = Math.max(0, Math.min(pages.length - 1, pageIndex + delta));
     await loadPageHistory();
     showCurrent();
