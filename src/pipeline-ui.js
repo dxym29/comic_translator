@@ -291,7 +291,20 @@
   function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
   function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
   async function runCombinedStage(input){const cid=pageChapter(pageIndex);const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();return combined.output}
-  async function saveProject(){const input=await exportInput();if(!input.pages.length)throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");const output=await runStage("export",{input,silent:false});showExportLink(output);message("Project Export ကို ကိုယ်တိုင် Save လုပ်ပြီးပါပြီ。")}
+  async function saveProject(){
+    const draft=stageDrafts.get(draftKey("extract_translate"));
+    const currentInput=current==="extract_translate"?parseEditor("pipeline-input"):(draft?.input||null);
+    if(currentInput?.regions?.length){
+      const output={...(history.extract_translate?.output||{}),image_path:currentInput.image_path||page()?.image_path||"",regions:currentInput.regions};
+      await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract_translate/output?chapter_id="+encodeURIComponent(pageChapter(pageIndex)),{method:"PUT",body:JSON.stringify({output})});
+      history.extract_translate={stage:"extract_translate",status:"reviewed",input:currentInput,output,manual:true};
+    }
+    const input=await exportInput();
+    if(!input.pages.length) throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");
+    const output=await runStage("export",{input,silent:false});
+    showExportLink(output);
+    message("Project Export ကို ကိုယ်တိုင် Save လုပ်ပြီးပါပြီ။");
+  }
   function studioUpdateText(field, value) {
     const input = studioInput();
     const region = (input.regions || []).find((r, i) => String(r.bubble_id || r.id || i + 1) === studioSelectedId);
@@ -477,7 +490,8 @@
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
-    if (current === "layout") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
+    if (current === "extract_translate" || current === "layout") renderStudioPairs();
+    if (current === "layout") { renderBubbleGeometry(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
