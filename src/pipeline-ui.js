@@ -839,7 +839,7 @@
             const input = defaultInput(stage);
             const output = await runStage(stage, { input, silent: true, done, total });
             done++;
-            addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " အောင်မြင်ပြီး သိမ်းဆည်းပြီးပါပြီ။");
+            addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " အောင်မြင်ပြီးပါပြီ။ Project Save မလုပ်ရသေးပါ။");
             progress(done, total, "စာမျက်နှာ " + (p + 1) + "/" + pages.length + " — " + stageLabel + " ပြီးပါပြီ။", stageLabel, p + 1);
             if (stage === "typeset" && output.image_path) {
               renderedPages.push({ index: p + 1, image_path: output.image_path });
@@ -929,7 +929,7 @@
   async function changePage(delta) {
     if (running || !pages.length) return;
     rememberStageDraft(current);
-    pageHistories.set(pageIndex, { ...history });
+    pageHistories.set(historyKey(pageIndex), { ...history });
     pageIndex = Math.max(0, Math.min(pages.length - 1, pageIndex + delta));
     await loadPageHistory();
     showCurrent();
