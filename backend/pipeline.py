@@ -395,7 +395,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     glossary = _save_glossary(project_id, discovered)
     glossary_text = json.dumps(glossary, ensure_ascii=False)
 
-    # First pass: name-locked natural translation with visual tone selection.
+    # First pass: text-only name-locked translation guided by the saved story profile.
     translate_prompt = (
         "Localize this comic from " + source + " to " + target + ". Each input region is one complete speech balloon or narration block. "
         "Return ONLY JSON {translations:[{id,text,kind}], tone_summary:string}. Preserve every id exactly. "
