@@ -360,3 +360,8 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
 #manual-studio[data-stage="extract_translate"] .studio-font-control,#manual-studio[data-stage="extract_translate"] #studio-font-refresh{display:none!important}
 #manual-studio[data-stage="layout"] .studio-inspector>label{display:none!important}
 #manual-studio[data-stage="layout"] .studio-inspector .studio-font-control,#manual-studio[data-stage="layout"] .studio-inspector #studio-font-refresh{display:grid!important}
+
+/* Stage-specific workspaces: pair editing belongs to step 1, typography belongs to step 5. */
+#manual-studio[data-stage="remove"] .studio-pairs,#manual-studio[data-stage="remove"] .studio-inspector,#manual-studio[data-stage="typeset"] .studio-pairs,#manual-studio[data-stage="typeset"] .studio-inspector,#manual-studio[data-stage="layout"] .studio-pairs{display:none!important}
+#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(0,1fr) 235px!important;grid-template-areas:"previews inspector"!important}
+#manual-studio[data-stage="remove"] .studio-layout,#manual-studio[data-stage="typeset"] .studio-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"previews"!important}
