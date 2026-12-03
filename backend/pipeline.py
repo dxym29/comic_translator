@@ -28,6 +28,7 @@ class StageInput(BaseModel):
 
 class StageEdit(BaseModel):
     output: dict[str, Any]
+    input: dict[str, Any] | None = None
 
 
 def _ensure_table() -> None:
@@ -772,10 +773,11 @@ def run_pipeline_stage(project_id: str, stage: str, payload: StageInput, chapter
             if Path(visual_path).expanduser().is_file():
                 stage_input["image_path"] = visual_path
         output = _run_stage(stage, stage_input, project)
-        return {"run": _save(project_id, chapter_id, stage, "completed", stage_input,
-                             output, payload.manual)}
+        # Keep stage output in the client session until the user explicitly saves.
+        run = {"id": str(uuid.uuid4()), "stage": stage, "status": "completed",
+               "input": stage_input, "output": output, "manual": False, "error": ""}
+        return {"run": run}
     except Exception as exc:
-        _save(project_id, chapter_id, stage, "failed", payload.input, {}, payload.manual, str(exc))
         raise HTTPException(422, detail=str(exc)) from exc
 
 
@@ -786,6 +788,6 @@ def edit_pipeline_output(project_id: str, stage: str, payload: StageEdit, chapte
     if stage not in STAGES:
         raise HTTPException(404, "Unknown pipeline stage")
     previous = next((x for x in reversed(_latest(project_id, chapter_id)) if x["stage"] == stage), None)
-    source_input = previous["input"] if previous else {}
+    source_input = payload.input if payload.input is not None else (previous["input"] if previous else {})
     saved = _save(project_id, chapter_id, stage, "reviewed", source_input, payload.output, True)
     return {"run": saved, "message": "Manual output saved as the input source for the next stage."}
