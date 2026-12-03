@@ -652,7 +652,9 @@
     if (current !== "export") {
       const reusable = item.status && ["completed", "reviewed"].includes(item.status);
       const savedCombined = current === "extract_translate" && item.output?.regions?.length ? { image_path:item.output.image_path || page()?.image_path || "", regions:item.output.regions } : null;
-      $("pipeline-input").value = json(draft?.input || savedCombined || (reusable ? (item.input || defaultInput(current)) : defaultInput(current)));
+      const savedLayoutUsable = current === "layout" && Array.isArray(item.input?.regions) && item.input.regions.some(r => String(r.translated_text || "").trim());
+      const stageInput = current === "layout" && !savedLayoutUsable ? defaultInput("layout") : (reusable ? (item.input || defaultInput(current)) : defaultInput(current));
+      $("pipeline-input").value = json(draft?.input || savedCombined || stageInput);
     }
     $("pipeline-output").value = json(draft?.output || item.output || {});
     const model = $("inpainting-model");
