@@ -1118,6 +1118,18 @@
     $(id).addEventListener("input", applyTypesetSettings);
     $(id).addEventListener("change", applyTypesetSettings);
   });
+  // Refresh the pixel preview after a setting is committed, using the same
+  // Qt rendering path as the exported PNG (not browser-side text rendering).
+  ["typeset-font-family","typeset-font-size","typeset-style","typeset-alignment","typeset-padding","typeset-line-spacing","typeset-outline-width","typeset-text-color","typeset-outline-color"].forEach(id => {
+    $(id).addEventListener("change", () => {
+      if (current !== "layout") return;
+      try {
+        runStage("layout", { input: parseEditor("pipeline-input"), silent: true })
+          .then(updatePreviews)
+          .catch(error => message("Preview ပြန်ရေးဆွဲမရပါ — " + error.message, true));
+      } catch (error) { message(error.message, true); }
+    });
+  });
   $("inpainting-model").addEventListener("change", () => {
     if (current !== "remove") return;
     try {
