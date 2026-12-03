@@ -1,7 +1,7 @@
 (() => {
   const names = ["extract_translate", "remove", "typeset", "layout"];
   const labels = ["စာသားရှာဖွေခြင်း + မြန်မာဘာသာပြန်ခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း"];
-  const stageNumbers = [1, 2, 4, 5];
+  const stageNumbers = [1, 2, 3, 4];
   const $ = id => document.getElementById(id);
   const list = $("pipeline-stage-list");
   if (!list) return;
@@ -292,7 +292,7 @@
   }
   function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
   function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
-  async function runCombinedStage(input){const cid=pageChapter(pageIndex);const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;pageHistories.set(historyKey(pageIndex),{...history});const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();return combined.output}
+  async function runCombinedStage(input, options={}){const cid=pageChapter(pageIndex);const total=options.total||2,done=options.done||0;const stageLabel=labels[0];progress(done+0.5,total,"OCR စာသားတွေကို ရှာဖွေနေသည်…",stageLabel,pageIndex+1);message("အဆင့် ၁ — OCR စာသားရှာဖွေနေသည်…");const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;pageHistories.set(historyKey(pageIndex),{...history});progress(done+0.9,total,"OCR ပြီးပါပြီ။ မြန်မာဘာသာပြန်နေသည်…",stageLabel,pageIndex+1);message("အဆင့် ၁ — မြန်မာဘာသာပြန်နေသည်…");const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;pageHistories.set(historyKey(pageIndex),{...history});const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();progress(done+1,total,"စာသားရှာဖွေခြင်းနှင့် ဘာသာပြန်ခြင်း ပြီးပါပြီ။",stageLabel,pageIndex+1);message("အဆင့် ၁ ပြီးပါပြီ။");return combined.output}
   async function saveProject(){
     const originalIndex=pageIndex, originalHistory=history;
     for(let i=0;i<pages.length;i++){
@@ -588,12 +588,12 @@
       };
     }
     if (stage === "layout") {
-      // Step 5 starts with every translated item produced by Step 4.
-      // Keep Step 4's bubble placement as the initial position, but make
-      // independent x/y/width/height fields for the free-layout editor.
+      // Step 4 starts from the exact translated regions used by Step 3.
+      // Preserve Step 3 bubble geometry as the initial free-layout position.
       const savedTypeset = stageDrafts.get(draftKey("typeset"))?.input || history.typeset?.input || defaultInput("typeset");
-      const paired = stageDrafts.get(draftKey("extract_translate"))?.input?.regions || history.extract_translate?.output?.regions || [];
-      const sourceRegions = paired.length ? paired : (savedTypeset.regions || []);
+      const paired = savedTypeset.regions?.length ? savedTypeset.regions :
+        (stageDrafts.get(draftKey("extract_translate"))?.input?.regions || history.extract_translate?.output?.regions || []);
+      const sourceRegions = paired;
       const regions = sourceRegions.map((region, index) => {
         const x = Number(region.x ?? region.bubble_x ?? 0);
         const y = Number(region.y ?? region.bubble_y ?? 0);
@@ -639,6 +639,9 @@
   }
   async function prepareStage(stage) {
     if (stage === "export") return await exportInput();
+    // Stage 3 and 4 must always be based on the latest upstream result,
+    // not an older completed run that may contain empty/stale regions.
+    if (stage === "typeset" || stage === "layout") return defaultInput(stage);
     const saved = history[stage];
     // Reuse a successful/reviewed run, but rebuild failed/pending inputs from
     // the latest upstream output so a failed attempt cannot poison retries.
@@ -653,7 +656,7 @@
       const reusable = item.status && ["completed", "reviewed"].includes(item.status);
       const savedCombined = current === "extract_translate" && item.output?.regions?.length ? { image_path:item.output.image_path || page()?.image_path || "", regions:item.output.regions } : null;
       const savedLayoutUsable = current === "layout" && Array.isArray(item.input?.regions) && item.input.regions.some(r => String(r.translated_text || "").trim());
-      const stageInput = current === "layout" && !savedLayoutUsable ? defaultInput("layout") : (reusable ? (item.input || defaultInput(current)) : defaultInput(current));
+      const stageInput = (current === "typeset" || current === "layout") ? defaultInput(current) : (reusable ? (item.input || defaultInput(current)) : defaultInput(current));
       $("pipeline-input").value = json(draft?.input || savedCombined || stageInput);
     }
     $("pipeline-output").value = json(draft?.output || item.output || {});
@@ -746,7 +749,7 @@
   }
   async function runStage(stage = current, options = {}) {
     const input = options.input || parseEditor("pipeline-input");
-    if(stage==="extract_translate")return runCombinedStage(input);
+    if(stage==="extract_translate")return runCombinedStage(input,options);
     const chapterId = stage === "export" ? chapter() : pageChapter(pageIndex);
     const stageLabel = stage === "export" ? "Project Save / Export" : labels[names.indexOf(stage)];
     if (!options.silent) {
