@@ -588,10 +588,25 @@
       };
     }
     if (stage === "layout") {
+      // Step 5 starts with every translated item produced by Step 4.
+      // Keep Step 4's bubble placement as the initial position, but make
+      // independent x/y/width/height fields for the free-layout editor.
       const savedTypeset = stageDrafts.get(draftKey("typeset"))?.input || history.typeset?.input || defaultInput("typeset");
+      const paired = stageDrafts.get(draftKey("extract_translate"))?.input?.regions || history.extract_translate?.output?.regions || [];
+      const sourceRegions = paired.length ? paired : (savedTypeset.regions || []);
+      const regions = sourceRegions.map((region, index) => {
+        const x = Number(region.x ?? region.bubble_x ?? 0);
+        const y = Number(region.y ?? region.bubble_y ?? 0);
+        const width = Number(region.width ?? region.bubble_width ?? 120);
+        const height = Number(region.height ?? region.bubble_height ?? 60);
+        return { ...region, id:String(region.id || region.bubble_id || index + 1),
+          bubble_id:String(region.bubble_id || region.id || index + 1),
+          x, y, width, height,
+          translated_text:String(region.translated_text || region.translation || "") };
+      }).filter(region => region.translated_text.trim());
       return {
-        image_path: history.remove?.output?.image_path || history.extract?.output?.image_path || source,
-        regions: (savedTypeset.regions || []).map(region => ({ ...region })),
+        image_path: history.remove?.output?.image_path || history.extract?.output?.image_path || savedTypeset.image_path || source,
+        regions,
         font_family: savedTypeset.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar",
         font_size: savedTypeset.font_size || 42,
         alignment: savedTypeset.alignment || "center",
@@ -665,7 +680,12 @@
     }
     renderStages();
     updatePreviews();
-    if (current === "layout") { renderBubbleGeometry(); renderDraggableBubbles(); }
+    if (current === "layout") {
+      renderBubbleGeometry();
+      renderDraggableBubbles();
+      const image=$("pipeline-output-image");
+      if(image && !image.complete) image.addEventListener("load",renderDraggableBubbles,{once:true});
+    }
     updatePageNavigation();
   }
   const stageDrafts = new Map();
