@@ -292,7 +292,7 @@
     const draft=stageDrafts.get(draftKey("extract_translate"));
     const currentInput=current==="extract_translate"?parseEditor("pipeline-input"):(draft?.input||null);
     if(Array.isArray(currentInput?.regions)){
-      const output={...(history.extract_translate?.output||{}),image_path:currentInput.image_path||page()?.image_path||"",regions:currentInput.regions};
+      const output={...(history.extract_translate?.output||{}),image_path:currentInput.image_path||page()?.image_path||"",regions:currentInput.regions,translations:currentInput.regions.map(r=>({id:String(r.bubble_id||r.id||""),text:String(r.translated_text||""),kind:r.kind||"dialogue"}))};
       await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract_translate/output?chapter_id="+encodeURIComponent(pageChapter(pageIndex)),{method:"PUT",body:JSON.stringify({output})});
       history.extract_translate={stage:"extract_translate",status:"reviewed",input:currentInput,output,manual:true};
     }
