@@ -488,7 +488,7 @@
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
-    if (current === "extract_translate" || current === "layout") renderStudioPairs();
+    if (current === "extract_translate") renderStudioPairs();
     if (current === "layout") { renderBubbleGeometry(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
