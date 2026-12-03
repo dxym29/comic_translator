@@ -286,7 +286,7 @@
     const grouped=new Map();
     extractRun.output.regions.forEach((r,i)=>{const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:byId.get(id)||byId.get(rid)||""})});
     const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:[...grouped.values()],translations};
-    return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||""},output,manual:false};
+    return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||"",regions:output.regions},output,manual:false};
   }
   function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
   function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
@@ -319,7 +319,7 @@
     const overlay = $("typeset-drag-overlay"), image = $("pipeline-output-image");
     if (!overlay || !image) return;
     overlay.replaceChildren();
-    if (!["typeset", "layout"].includes(current) || !image.naturalWidth || !image.clientWidth) {
+    if (current !== "layout" || !image.naturalWidth || !image.clientWidth) {
       overlay.hidden = true; return;
     }
     let input = {};
@@ -494,6 +494,8 @@
       regions: (history.extract?.output?.regions || []).map((r, i) => ({ ...r, id: r.id || String(i + 1) }))
     };
     if (stage === "typeset") {
+      const paired = stageDrafts.get(draftKey("extract_translate"))?.input?.regions || history.extract_translate?.output?.regions || [];
+      if (paired.length) return { image_path:history.remove?.output?.image_path || history.extract?.output?.image_path || source, regions:paired.map(r=>({...r})), font_family:window.__comicSelectedProject?.font_family || "Noto Sans Myanmar", style:window.__comicSelectedProject?.typesetting_style || "original_bubble", font_size:42, alignment:"center", padding_ratio:.07, line_spacing:1, outline_width:2, text_color:"#171717", outline_color:"#ffffff" };
       const regions = history.extract?.output?.regions || [];
       const translations = history.translate?.output?.translations || [];
       const byId = new Map(translations.map(t => [String(t.id), String(t.text || "").trim()]));
@@ -602,8 +604,8 @@
       const padding = $("mask-padding");
       if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.02);
     }
-    if (["typeset", "layout"].includes(current)) {
-      const settings = draft?.input || item.input || defaultInput(current === "layout" ? "layout" : "typeset");
+    if (current === "layout") {
+      const settings = draft?.input || item.input || defaultInput("layout");
       $("typeset-font-family").value = settings.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar";
       $("typeset-font-size").value = settings.font_size || 42;
       $("typeset-style").value = settings.style || window.__comicSelectedProject?.typesetting_style || "original_bubble";
@@ -808,26 +810,10 @@
         }
       }
       await waitIfPaused();
-      current = "export";
-      try {
-        const input = await exportInput();
-        if (!input.pages.length) throw new Error("ထုတ်ရန် Typeset အောင်မြင်သော စာမျက်နှာ မရှိပါ။");
-        $("pipeline-input").value = json(input);
-        $("pipeline-output").value = "{}";
-        showCurrent();
-        progress(done, total, "အောင်မြင်သော စာမျက်နှာ " + input.pages.length + " ခုကို Export လုပ်နေသည်…", labels[4], pages.length);
-        const output = await runStage("export", { input, silent: true });
-        done++;
-        exported = true;
-        addAutoLog("OK", output.page_count + " မျက်နှာကို " + (output.format || "ဖိုင်") + " အဖြစ် Export အောင်မြင်သည်။");
-        progress(total, total, "ပြီးဆုံးပါပြီ။ အောင်မြင်သော " + output.page_count + " မျက်နှာ Export လုပ်ပြီးပါပြီ။", "ပြီးဆုံး", pages.length);
-      } catch (error) {
-        if (stopRequested) throw error;
-        addAutoLog("ERROR", "Export မအောင်မြင်ပါ။ အောင်မြင်ပြီးသား page results များကို သိမ်းထားပြီးဖြစ်သည်။ " + error.message);
-      }
-      const summary = "ပြီးဆုံးပါပြီ — အောင်မြင်သော " + (renderedPages.length) + " မျက်နှာ၊ Error/Skip " + failedPages + " မျက်နှာ" + (exported ? "၊ Export အောင်မြင်" : "၊ Export မပြီးပါ") + "။";
+      progress(total, total, "Auto Run ပြီးဆုံးပါပြီ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။", "ပြီးဆုံး", pages.length);
+      const summary = "ပြီးဆုံးပါပြီ — အောင်မြင်သော " + (renderedPages.length) + " မျက်နှာ၊ Error/Skip " + failedPages + " မျက်နှာ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။";
       addAutoLog("INFO", summary);
-      message(summary, failedPages > 0 || !exported);
+      message(summary, failedPages > 0);
       if (!exported && renderedPages.length) {
         progress(done, total, "စာမျက်နှာများကို သိမ်းထားပြီးဖြစ်သည်။ Export ကို ပြန်စမ်းနိုင်သည်။", "Export Error", pages.length);
       }
@@ -940,7 +926,7 @@
     try {
       // Respect the visible editor: manual corrections must not be overwritten
       // by prepareStage when the user presses Run.
-      const input = current === "export" ? await exportInput() : parseEditor("pipeline-input");
+      const input = parseEditor("pipeline-input");
       await runStage(current, { input });
     } catch (error) { message("အဆင့် မအောင်မြင်ပါ — " + error.message, true); }
   });
@@ -1014,7 +1000,7 @@
   // Re-align the editable overlay after window snapping, resizing, or scrolling.
   const outputViewport = $("output-zoom-viewport");
   outputViewport.addEventListener("scroll", () => {
-    if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
+    if (current === "layout") renderDraggableBubbles();
   }, { passive: true });
   window.addEventListener("resize", () => {
     if (["typeset", "layout"].includes(current)) renderDraggableBubbles();
@@ -1052,7 +1038,8 @@
       $("pipeline-input").value = json(input);
     } catch (error) { message(error.message, true); }
   });
-  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); } });
+  $("pipeline-input").addEventListener("input", () => { updatePreviews(); if (current === "extract_translate" || current === "layout") renderStudioPairs();
+    if (current === "layout") { renderBubbleGeometry(); renderDraggableBubbles(); } });
   $("pipeline-output").addEventListener("input", updatePreviews);
   document.querySelectorAll("[data-studio-stage]").forEach(button =>
     button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true)))
@@ -1077,7 +1064,7 @@
     if (current === "layout") e.preventDefault();
   });
   $("output-zoom-viewport").addEventListener("drop", e => {
-    if (!["typeset", "layout"].includes(current)) return;
+    if (current !== "layout") return;
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
     const input = studioInput();
