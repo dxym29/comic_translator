@@ -1,11 +1,11 @@
 (() => {
-  const names = ["extract", "remove", "translate", "typeset", "layout", "export"];
-  const labels = ["စာသားရှာဖွေခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာဘာသာပြန်ခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း", "ဖိုင်ထုတ်ခြင်း"];
+  const names = ["extract_translate", "remove", "typeset", "layout"];
+  const labels = ["စာသားရှာဖွေခြင်း + မြန်မာဘာသာပြန်ခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း"];
   const $ = id => document.getElementById(id);
   const list = $("pipeline-stage-list");
   if (!list) return;
 
-  let current = "extract";
+  let current = "extract_translate";
   let history = {};
   let importRecord = null;
   let pages = [];
@@ -65,6 +65,7 @@
     const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
       "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(pageIndex)));
     for (const item of result.stages || []) history[item.name] = item;
+    history.extract_translate = combineHistory(history.extract, history.translate);
   }
   function renderStages() {
     list.innerHTML = "";
@@ -143,9 +144,9 @@
     const extractPanel = $("extract-text-panel");
     const translationPanel = $("translation-text-panel");
     const typesetPanel = $("typeset-settings-panel");
-    extractPanel.hidden = current !== "extract";
-    translationPanel.hidden = current !== "translate";
-    typesetPanel.hidden = !["typeset", "layout"].includes(current);
+    extractPanel.hidden = true;
+    translationPanel.hidden = true;
+    typesetPanel.hidden = current !== "layout";
     if (current === "extract") {
       const regions = Array.isArray(output.regions) ? output.regions : [];
       const host = $("extract-text-editor");
@@ -242,16 +243,7 @@
   function studioPairs() {
     const input = studioInput();
     const regions = Array.isArray(input.regions) ? input.regions : [];
-    const sourceRegions = history.extract?.output?.regions || [];
-    const translations = history.translate?.output?.translations || [];
-    return regions.map((r, i) => {
-      const id = String(r.bubble_id || r.id || i + 1);
-      const source = sourceRegions.find(s => String(s.bubble_id || s.id || "") === id) ||
-        sourceRegions.find(s => String(s.id || "") === String(r.id || ""));
-      const translation = translations.find(t => String(t.id) === id) ||
-        translations.find(t => String(t.id) === String(r.id || ""));
-      return { region:r, id, sourceText: r.text || source?.text || "", translationText:r.translated_text || translation?.text || "" };
-    });
+    return regions.map((r, i) => { const id=String(r.bubble_id||r.id||i+1); return {region:r,id,sourceText:r.text||"",translationText:r.translated_text||""}; });
   }
   function studioSelect(id, refreshOverlay = true) {
     studioSelectedId = String(id);
@@ -271,11 +263,8 @@
     const pairs = studioPairs();
     $("studio-pair-count").textContent = String(pairs.length);
     host.replaceChildren();
-    if (!pairs.length) {
-      const empty = document.createElement("p"); empty.className = "studio-empty";
-      empty.textContent = "စာသားအတွဲမရှိသေးပါ။ OCR နှင့် Translation အဆင့်များကို အရင်လုပ်ပါ။";
-      host.append(empty); return;
-    }
+    const add=document.createElement("button"); add.type="button"; add.className="studio-add-pair"; add.textContent="+ စာသားအတွဲအသစ်ထည့်ရန်"; add.addEventListener("click",addStudioPair); host.append(add);
+    if (!pairs.length) { const empty=document.createElement("p"); empty.className="studio-empty"; empty.textContent="စာသားအတွဲမရှိသေးပါ။"; host.append(empty); return; }
     pairs.forEach((pair, i) => {
       const card = document.createElement("button");
       card.type = "button"; card.className = "studio-pair" + (pair.id === studioSelectedId ? " selected" : "");
@@ -284,11 +273,25 @@
       const source = document.createElement("span"); source.textContent = pair.sourceText || "(မူရင်းစာသား မရှိ)";
       const translated = document.createElement("span"); translated.textContent = pair.translationText || "(ဘာသာပြန် မရှိ)";
       card.append(head, source, translated);
+      const del=document.createElement("span"); del.className="studio-pair-delete"; del.textContent="အတွဲဖျက်ရန်"; del.addEventListener("click",e=>{e.stopPropagation();deleteStudioPair(pair.id)}); card.append(del);
       card.addEventListener("click", () => studioSelect(pair.id));
       card.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", pair.id); studioSelectedId=pair.id; $("studio-selected-label").textContent="ID "+pair.id; $("studio-source-text").value=pair.sourceText; $("studio-translation-text").value=pair.translationText; });
       host.append(card);
     });
   }
+
+  function combineHistory(extractRun, translateRun) {
+    if (!extractRun?.output?.regions?.length) return null;
+    const translations=translateRun?.output?.translations||[], byId=new Map(translations.map(t=>[String(t.id),String(t.text||"")]));
+    const grouped=new Map();
+    extractRun.output.regions.forEach((r,i)=>{const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:byId.get(id)||byId.get(rid)||""})});
+    const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:[...grouped.values()],translations};
+    return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||""},output,manual:false};
+  }
+  function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
+  function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
+  async function runCombinedStage(input){const cid=pageChapter(pageIndex);const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();return combined.output}
+  async function saveProject(){const input=await exportInput();if(!input.pages.length)throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");const output=await runStage("export",{input,silent:false});showExportLink(output);message("Project Export ကို ကိုယ်တိုင် Save လုပ်ပြီးပါပြီ。")}
   function studioUpdateText(field, value) {
     const input = studioInput();
     const region = (input.regions || []).find((r, i) => String(r.bubble_id || r.id || i + 1) === studioSelectedId);
@@ -430,7 +433,7 @@
     });
   }
   function applyTypesetSettings() {
-    if (!["typeset", "layout"].includes(current)) return;
+    if (current !== "layout") return;
     try {
       const input = parseEditor("pipeline-input");
       input.font_family = $("typeset-font-family").value;
@@ -470,16 +473,15 @@
     const source = page()?.image_path || "";
     const originalPath = source;
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
-    const outPath = current === "layout" && history.layout?.output?.image_path
-      ? history.layout.output.image_path
-      : (current === "typeset" ? cleanPath : (imagePath(output) || cleanPath));
+    const outPath = current === "layout" && history.layout?.output?.image_path ? history.layout.output.image_path : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
-    if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
+    if (current === "layout") { renderBubbleGeometry(); renderStudioPairs(); renderDraggableBubbles(); }
   }
   function defaultInput(stage) {
     const source = page()?.image_path || "";
+    if (stage === "extract_translate") return { image_path: source };
     if (stage === "extract") return { image_path: source };
     if (stage === "remove") return {
       image_path: history.extract?.output?.image_path || source,
@@ -614,7 +616,7 @@
     }
     renderStages();
     updatePreviews();
-    if (["typeset", "layout"].includes(current)) { renderBubbleGeometry(); renderDraggableBubbles(); }
+    if (current === "layout") { renderBubbleGeometry(); renderDraggableBubbles(); }
     updatePageNavigation();
   }
   const stageDrafts = new Map();
@@ -629,10 +631,7 @@
     } catch {}
   }
   async function selectStage(stage) {
-    if (stage !== current) {
-      rememberStageDraft(current);
-      await persistCurrentStageOutput();
-    }
+    if (stage !== current) rememberStageDraft(current);
     current = stage;
     const draft = stageDrafts.get(draftKey(stage));
     if (stage === "export") $("pipeline-input").value = json(await exportInput());
@@ -650,14 +649,14 @@
     $("pipeline-run").disabled = running || !page();
     $("pipeline-save").disabled = running || !page();
     $("pipeline-save-page").disabled = running || !page() || !(history.layout?.output?.image_path || history.typeset?.output?.image_path);
-    $("pipeline-next").disabled = running || !page() || current === "export";
+    $("pipeline-next").disabled = running || !page() || current === "layout";
   }
   async function reload() {
     if (!projectId()) return;
     pageIndex = 0;
     await loadImport();
     if (page()) await loadPageHistory();
-    current = "extract";
+    current = "extract_translate";
     showCurrent();
     progress(0, 0, pages.length ? "Import ပြီးပါပြီ။ Auto Run သို့မဟုတ် Manual ကိုရွေးပါ။" : "EPUB / ZIP / ပုံဖိုင် Import လုပ်ပါ။", "မစရသေး", null);
   }
@@ -676,6 +675,7 @@
   }
   async function runStage(stage = current, options = {}) {
     const input = options.input || parseEditor("pipeline-input");
+    if(stage==="extract_translate")return runCombinedStage(input);
     const chapterId = stage === "export" ? chapter() : pageChapter(pageIndex);
     const stageLabel = labels[names.indexOf(stage)];
     if (!options.silent) {
@@ -752,7 +752,7 @@
     $("pipeline-pause").disabled = false;
     $("pipeline-stop").disabled = false;
     updatePageNavigation();
-    const steps = ["extract", "remove", "translate", "typeset", "layout"];
+    const steps = ["extract_translate", "remove", "typeset"];
     const total = pages.length * steps.length + 1;
     let done = 0;
     let failedPages = 0;
@@ -768,7 +768,7 @@
       for (let p = 0; p < pages.length; p++) {
         await waitIfPaused();
         pageIndex = p;
-        current = "extract";
+        current = "extract_translate";
         try {
           await loadPageHistory();
         } catch (error) {
@@ -792,7 +792,7 @@
             done++;
             addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " အောင်မြင်ပြီး သိမ်းဆည်းပြီးပါပြီ။");
             progress(done, total, "စာမျက်နှာ " + (p + 1) + "/" + pages.length + " — " + stageLabel + " ပြီးပါပြီ။", stageLabel, p + 1);
-            if (stage === "layout" && output.image_path) {
+            if (stage === "typeset" && output.image_path) {
               renderedPages.push({ index: p + 1, image_path: output.image_path });
             }
           } catch (error) {
@@ -843,7 +843,7 @@
       const lastRendered = renderedPages.length ? renderedPages[renderedPages.length - 1].index - 1 : -1;
       if (lastRendered >= 0) pageIndex = lastRendered;
       await loadPageHistory().catch(() => {});
-      current = "layout";
+      current = "typeset";
       showCurrent();
       updatePageNavigation();
     }
@@ -871,7 +871,7 @@
       pages = result.import.pages || [];
       pageIndex = 0;
       history = {};
-      current = "extract";
+      current = "extract_translate";
       progress(0, 1, "စာအုပ်ကို AI က အရင်ဖတ်ပြီး genre၊ tone နဲ့ character voice ကို သတ်မှတ်နေသည်…", "Book Profile", 0);
       addAutoLog("AI", "Import ပြီးပါပြီ။ စာအုပ်ရဲ့ nature နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်။");
       try {
@@ -897,7 +897,6 @@
   async function changePage(delta) {
     if (running || !pages.length) return;
     rememberStageDraft(current);
-    await persistCurrentStageOutput();
     pageIndex = Math.max(0, Math.min(pages.length - 1, pageIndex + delta));
     await loadPageHistory();
     showCurrent();
@@ -945,7 +944,7 @@
       await runStage(current, { input });
     } catch (error) { message("အဆင့် မအောင်မြင်ပါ — " + error.message, true); }
   });
-  $("pipeline-save").addEventListener("click", () => saveOutput().catch(error => message(error.message, true)));
+  $("pipeline-save").addEventListener("click", () => saveProject().catch(error => message(error.message, true)));
   $("pipeline-save-page").addEventListener("click", async () => {
     const button = $("pipeline-save-page");
     try {
@@ -1075,7 +1074,7 @@
   $("studio-redo").addEventListener("click", () => studioHistory("redo"));
   $("studio-fit").addEventListener("click", () => { setZoom("input", 1); setZoom("output", 1); });
   $("output-zoom-viewport").addEventListener("dragover", e => {
-    if (["typeset", "layout"].includes(current)) e.preventDefault();
+    if (current === "layout") e.preventDefault();
   });
   $("output-zoom-viewport").addEventListener("drop", e => {
     if (!["typeset", "layout"].includes(current)) return;
