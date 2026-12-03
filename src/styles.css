@@ -353,3 +353,5 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
 /* Free Layout uses the real rendered PNG as its text layer; keep only editable outlines above it. */
 .typeset-drag-box.free-layout-box{background:transparent;color:transparent;text-shadow:none;border:1px dashed rgba(229,189,114,.9)}
 .typeset-drag-box.free-layout-box.selected{background:transparent;border:2px solid #f4cf91}
+
+.studio-add-pair{padding:8px 10px;border:1px solid #7d694b;border-radius:7px;background:#28231b;color:#f0d3a0;font-size:10px;cursor:pointer;text-align:left}.studio-pair-delete{display:inline-block!important;width:max-content;color:#e6a49c!important;border:1px solid #74423d;border-radius:5px;padding:3px 7px;font-size:9px!important;cursor:pointer}
