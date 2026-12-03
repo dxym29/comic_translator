@@ -700,7 +700,7 @@
     const input = options.input || parseEditor("pipeline-input");
     if(stage==="extract_translate")return runCombinedStage(input);
     const chapterId = stage === "export" ? chapter() : pageChapter(pageIndex);
-    const stageLabel = labels[names.indexOf(stage)];
+    const stageLabel = stage === "export" ? "Project Save / Export" : labels[names.indexOf(stage)];
     if (!options.silent) {
       message("လုပ်ဆောင်နေသည် — " + stageLabel + "…");
       progress(options.done || 0, options.total || 1, "လုပ်ဆောင်နေသည် — " + stageLabel + "…", stageLabel, pageIndex + 1);
