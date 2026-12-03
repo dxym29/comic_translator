@@ -964,6 +964,13 @@
         const latestInput = parseEditor("pipeline-input");
         const rendered = await runStage("typeset", { input: latestInput });
         path = rendered.image_path || path;
+      } else {
+        const pairDraft=current==="extract_translate"?parseEditor("pipeline-input"):(stageDrafts.get(draftKey("extract_translate"))?.input||null);
+        if(pairDraft?.regions && history.typeset?.output?.image_path){
+          const typesetInput={...(history.typeset.input||defaultInput("typeset")),image_path:history.remove?.output?.image_path||history.extract?.output?.image_path||pairDraft.image_path,regions:pairDraft.regions.map(r=>({...r}))};
+          const rendered=await runStage("typeset",{input:typesetInput});
+          path=rendered.image_path||path;
+        }
       }
       if (!path) throw new Error("ဒီစာမျက်နှာမှာ Typeset Output မရှိသေးပါ။ အရင် Typeset Run လုပ်ပါ။");
       const url = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
