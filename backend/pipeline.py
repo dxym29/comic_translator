@@ -371,16 +371,13 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     source = project["source_language"]
     target = project["target_language"]
     project_id = project["id"]
-    image_path = str(data.get("image_path") or "")
-    image_parts = _image_part(image_path)
-    if not image_parts:
-        raise ValueError("Gemini visual translation requires the comic page image. Run Extract first and make sure the source/cleaned image is available.")
+    # Translation receives OCR text only; page images are reserved for import-time story analysis.
     existing_glossary = _load_glossary(project_id)
     story_profile = _load_story_profile(project_id)
 
-    # Build a chapter glossary with Gemini using both dialogue context and the page art.
+    # Build/update the project glossary from OCR dialogue only.
     glossary_prompt = (
-        "You are a comic localization terminology editor. Read the source dialogue and the attached comic page. "
+        "You are a comic localization terminology editor. Analyze only the OCR source dialogue; no comic image is provided. "
         "Identify proper names and recurring named entities only: people, places, clans, organizations, titles "
         "when used as names, and named techniques/items. Do not add ordinary nouns or pronouns. "
         "For each entity return source (exact source spelling), target (natural consistent Myanmar-script rendering), "
@@ -391,7 +388,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "\nChapter dialogue:\n" + json.dumps(items, ensure_ascii=False)
     )
     glossary_result, glossary_model, glossary_fallback = _gemini_call(
-        key, [{"text": glossary_prompt}] + image_parts, 0.1)
+        key, [{"text": glossary_prompt}], 0.1)
     discovered = glossary_result.get("entries", [])
     if not isinstance(discovered, list):
         discovered = []
@@ -402,7 +399,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     translate_prompt = (
         "Localize this comic from " + source + " to " + target + ". Each input region is one complete speech balloon or narration block. "
         "Return ONLY JSON {translations:[{id,text,kind}], tone_summary:string}. Preserve every id exactly. "
-        "Read the attached comic image and use facial expressions, body language, scene mood, relationships and panel context. "
+        "Use ONLY OCR source text and the saved book story profile; no page image is provided. "
         "Classify each region as dialogue, narration, thought, caption or sound_effect and return that value in kind. "
         "DIALOGUE MUST SOUND LIKE REAL SPOKEN MYANMAR, not a written essay, textbook, formal report or literal English translation. "
         "Use natural conversational word order and particles that fit the speaker and relationship. "
@@ -422,7 +419,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "\nSOURCE BALLOONS:\n" + json.dumps(items, ensure_ascii=False)
     )
     translated_result, model, fallback_used = _gemini_call(
-        key, [{"text": translate_prompt}] + image_parts, 0.25)
+        key, [{"text": translate_prompt}], 0.25)
     translations = translated_result.get("translations", [])
     if not isinstance(translations, list):
         translations = []
@@ -453,7 +450,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
             "\nSOURCE BALLOONS:\n" + json.dumps(items, ensure_ascii=False)
         )
         retry_result, retry_model, retry_fallback = _gemini_call(
-            key, [{"text": neutral_prompt}] + image_parts, 0.15)
+            key, [{"text": neutral_prompt}], 0.15)
         retry_translations = retry_result.get("translations", [])
         if isinstance(retry_translations, list):
             translations = retry_translations
@@ -488,7 +485,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         )
         try:
             edited, editor_model, editor_fallback_used = _gemini_call(
-                key, [{"text": editor_prompt}] + image_parts, 0.15)
+                key, [{"text": editor_prompt}], 0.15)
             polished = edited.get("translations", [])
             if isinstance(polished, list):
                 if {str(x.get("id", "")) for x in polished} == {str(x.get("id", "")) for x in translations}:
