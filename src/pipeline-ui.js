@@ -280,7 +280,7 @@
     if (!extractRun?.output?.regions?.length) return null;
     const translations=translateRun?.output?.translations||[], byId=new Map(translations.map(t=>[String(t.id),String(t.text||"")]));
     const grouped=new Map();
-    extractRun.output.regions.forEach((r,i)=>{const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:byId.get(id)||byId.get(rid)||""})});
+    extractRun.output.regions.forEach((r,i)=>{const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:byId.get(id)||byId.get(rid)||""});else{const group=grouped.get(id);const line=String(r.text||"").trim();if(line&&!group.text.split("\n").includes(line))group.text=[group.text,line].filter(Boolean).join("\n")}});
     const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:[...grouped.values()],translations};
     return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||"",regions:output.regions},output,manual:false};
   }
@@ -290,11 +290,12 @@
   async function saveProject(){
     const draft=stageDrafts.get(draftKey("extract_translate"));
     const currentInput=current==="extract_translate"?parseEditor("pipeline-input"):(draft?.input||null);
-    if(currentInput?.regions?.length){
+    if(Array.isArray(currentInput?.regions)){
       const output={...(history.extract_translate?.output||{}),image_path:currentInput.image_path||page()?.image_path||"",regions:currentInput.regions};
       await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract_translate/output?chapter_id="+encodeURIComponent(pageChapter(pageIndex)),{method:"PUT",body:JSON.stringify({output})});
       history.extract_translate={stage:"extract_translate",status:"reviewed",input:currentInput,output,manual:true};
     }
+    if(current==="layout"){const layoutInput=parseEditor("pipeline-input");await runStage("layout",{input:layoutInput,silent:true});}
     const input=await exportInput();
     if(!input.pages.length) throw new Error("Save လုပ်ရန် Typeset ပြီးသော စာမျက်နှာ မရှိသေးပါ။");
     const output=await runStage("export",{input,silent:false});
@@ -349,9 +350,8 @@
     regions.forEach(region => {
       if (!region.translated_text) return;
       const box = document.createElement("div");
-      const renderedLayout = current === "layout" && Boolean(history.layout?.output?.image_path);
-      box.className = "typeset-drag-box" + (renderedLayout ? " free-layout-box" : "");
-      box.textContent = current === "layout" && history.layout?.output?.image_path ? "" : region.translated_text;
+      box.className = "typeset-drag-box free-layout-box";
+      box.textContent = region.translated_text;
       box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
       box.dataset.regionId = String(region.bubble_id || region.id || "");
       if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
@@ -392,7 +392,7 @@
           $("pipeline-input").value = json(input);
           renderStudioPairs();
           renderBubbleGeometry();
-          if (current === "layout") runStage("layout", { input }).catch(error => message("Free Layout ပြန်ရေးဆွဲမရပါ — " + error.message, true));
+          
         };
         box.addEventListener("pointermove", move);
         box.addEventListener("pointerup", finish);
@@ -482,7 +482,7 @@
     const source = page()?.image_path || "";
     const originalPath = source;
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
-    const outPath = current === "layout" && history.layout?.output?.image_path ? history.layout.output.image_path : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
+    const outPath = current === "layout" ? cleanPath : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
