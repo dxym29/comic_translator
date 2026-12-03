@@ -65,7 +65,7 @@
     const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
       "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(pageIndex)));
     for (const item of result.stages || []) history[item.name] = item;
-    history.extract_translate = combineHistory(history.extract, history.translate);
+    history.extract_translate = history.extract_translate || combineHistory(history.extract, history.translate);
   }
   function renderStages() {
     list.innerHTML = "";
@@ -590,7 +590,8 @@
     const draft = stageDrafts.get(draftKey(current));
     if (current !== "export") {
       const reusable = item.status && ["completed", "reviewed"].includes(item.status);
-      $("pipeline-input").value = json(draft?.input || (reusable ? (item.input || defaultInput(current)) : defaultInput(current)));
+      const savedCombined = current === "extract_translate" && item.output?.regions?.length ? { image_path:item.output.image_path || page()?.image_path || "", regions:item.output.regions } : null;
+      $("pipeline-input").value = json(draft?.input || savedCombined || (reusable ? (item.input || defaultInput(current)) : defaultInput(current)));
     }
     $("pipeline-output").value = json(draft?.output || item.output || {});
     const model = $("inpainting-model");
@@ -755,7 +756,7 @@
     $("pipeline-stop").disabled = false;
     updatePageNavigation();
     const steps = ["extract_translate", "remove", "typeset"];
-    const total = pages.length * steps.length + 1;
+    const total = pages.length * steps.length;
     let done = 0;
     let failedPages = 0;
     
