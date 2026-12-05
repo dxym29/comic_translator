@@ -423,6 +423,14 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     translations = translated_result.get("translations", [])
     if not isinstance(translations, list):
         translations = []
+    # Do not report a successful translation stage when the model returned
+    # no usable Myanmar text; Auto Run must log this page as failed instead.
+    if not any(str(entry.get("text") or entry.get("translated_text") or "").strip()
+               for entry in translations if isinstance(entry, dict)):
+        raise RuntimeError(
+            "Gemini returned no translated text for this page. "
+            f"Model: {model}. Check the Auto Run log and Gemini quota/API response."
+        )
     violations = _name_lock_violations(items, translations, glossary)
     expected_ids = {str(item.get("id", index + 1)) for index, item in enumerate(items)}
     actual_ids = {str(item.get("id", "")) for item in translations}
