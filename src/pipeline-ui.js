@@ -1015,6 +1015,17 @@
   $("images-import-file").addEventListener("change", event => importFiles(event.target, "images"));
   $("page-previous").addEventListener("click", () => changePage(-1).catch(error => message(error.message, true)));
   $("page-next").addEventListener("click", () => changePage(1).catch(error => message(error.message, true)));
+  $("page-select")?.addEventListener("change", async event => {
+    const next = Number(event.target.value);
+    if (!Number.isInteger(next) || next < 0 || next >= pages.length || running) return;
+    rememberStageDraft(current);
+    pageHistories.set(historyKey(pageIndex), { ...history });
+    pageIndex = next;
+    await loadPageHistory();
+    current = "layout";
+    showCurrent();
+    message("ရွေးထားသော စာမျက်နှာကို Manual Review အတွက် ဖွင့်ပြီးပါပြီ။");
+  });
   $("pipeline-run").addEventListener("click", async () => {
     try {
       if (current === "extract_translate") {
