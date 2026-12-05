@@ -674,9 +674,9 @@
     $("pipeline-output").value = json(draft?.output || item.output || {});
     const model = $("inpainting-model");
     if (model) {
-      model.closest("label").hidden = current !== "remove";
-      $("mask-padding-label").hidden = current !== "remove";
-      $("removal-mode-label").hidden = current !== "remove";
+      model.closest("label").hidden = current !== "remove" && current !== "layout";
+      $("mask-padding-label").hidden = current !== "remove" && current !== "layout";
+      $("removal-mode-label").hidden = current !== "remove" && current !== "layout";
       model.value = (item.input || {}).model || "lama_manga";
       const removalMode = $("removal-mode");
       if (removalMode) removalMode.value = (item.input || {}).removal_mode || "speech_text_only";
