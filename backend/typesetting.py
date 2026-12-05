@@ -178,9 +178,12 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         inset = max(1, int(min(w, h) * max(0.0, min(0.25, padding_ratio))))
         rect = QRectF(x + inset, y + inset, max(1, w - inset * 2), max(1, h - inset * 2))
         chosen = None
-        # Start larger and shrink only as much as needed; avoid unreadable 8px text.
+        # Manual Studio stores a uniform scale factor with each region. Applying
+        # it to the font as well as the box keeps the original line layout intact.
+        region_scale = max(0.15, min(8.0, float(item.get("font_scale", 1.0) or 1.0)))
+        base_size = max(8, min(256, int(font_size * region_scale)))
         letter_spacing = (max(0.8, min(1.8, line_spacing)) - 1.0) * 2.0
-        for size in range(max(16, int(font_size)), 13, -1):
+        for size in range(base_size, 7, -1):
             font = QFont(family_name)
             font.setPixelSize(size)
             font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
@@ -191,7 +194,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
                 break
         if chosen is None:
             chosen = QFont(family_name)
-            chosen.setPixelSize(14)
+            chosen.setPixelSize(8)
 
         painter.setFont(chosen)
         if style == "professional" and outline_width > 0:
