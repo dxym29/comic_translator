@@ -24,6 +24,8 @@ class StageInput(BaseModel):
     input: dict[str, Any] = Field(default_factory=dict)
     output: dict[str, Any] | None = None
     manual: bool = False
+    # Auto Run checkpoints generated results; manual edits still require explicit Save.
+    persist: bool = False
 
 
 class StageEdit(BaseModel):
@@ -778,9 +780,14 @@ def run_pipeline_stage(project_id: str, stage: str, payload: StageInput, chapter
             if Path(visual_path).expanduser().is_file():
                 stage_input["image_path"] = visual_path
         output = _run_stage(stage, stage_input, project)
-        # Keep stage output in the client session until the user explicitly saves.
-        run = {"id": str(uuid.uuid4()), "stage": stage, "status": "completed",
-               "input": stage_input, "output": output, "manual": False, "error": ""}
+        if payload.persist:
+            # Save generated Auto Run checkpoints so pages can be reopened later.
+            # Manual adjustments remain unsaved until the explicit Save action.
+            run = _save(project_id, chapter_id, stage, "completed",
+                        stage_input, output, manual=False)
+        else:
+            run = {"id": str(uuid.uuid4()), "stage": stage, "status": "completed",
+                   "input": stage_input, "output": output, "manual": False, "error": ""}
         return {"run": run}
     except Exception as exc:
         raise HTTPException(422, detail=str(exc)) from exc
