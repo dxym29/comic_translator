@@ -2,6 +2,8 @@
   const names = ["extract_translate", "remove", "typeset", "layout"];
   const labels = ["စာသားရှာဖွေခြင်း + မြန်မာဘာသာပြန်ခြင်း", "မူရင်းစာသားဖယ်ရှားခြင်း", "မြန်မာစာထည့်ခြင်း", "လွတ်လပ်စွာ စာသားနေရာချခြင်း"];
   const stageNumbers = [1, 2, 3, 4];
+  const visibleStages = ["extract_translate", "layout"];
+  const visibleStageLabels = { extract_translate: "Auto Processing · OCR + Translation + Clean + Typeset", layout: "Manual Review · Free Edit" };
   const $ = id => document.getElementById(id);
   const list = $("pipeline-stage-list");
   if (!list) return;
@@ -75,14 +77,15 @@
   }
   function renderStages() {
     list.innerHTML = "";
-    names.forEach((stage, index) => {
-      const item = history[stage] || {};
+    visibleStages.forEach((stage, index) => {
+      const item = stage === "extract_translate" ? (history.typeset || history.remove || history.extract_translate || {}) : (history.layout || {});
+      const displayNumber = stage === "extract_translate" ? "01" : "04";
       const button = document.createElement("button");
       button.className = "pipeline-stage" + (stage === current ? " active" : "");
       const status = item.status || "pending";
-      button.innerHTML = '<span class="pipeline-stage-number">' + String(stageNumbers[index]).padStart(2, "0") +
+      button.innerHTML = '<span class="pipeline-stage-number">' + displayNumber +
         '</span><span class="pipeline-stage-title"></span><small class="pipeline-stage-status"></small>';
-      button.querySelector(".pipeline-stage-title").textContent = labels[index];
+      button.querySelector(".pipeline-stage-title").textContent = visibleStageLabels[stage];
       button.querySelector(".pipeline-stage-status").textContent = statusNames[status] || status;
       button.dataset.status = status;
       button.disabled = running;
@@ -634,8 +637,8 @@
         "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(i)));
       const layout = (result.stages || []).find(item => item.name === "layout");
       const typeset = (result.stages || []).find(item => item.name === "typeset");
-      const path = layout?.output?.image_path || typeset?.output?.image_path;
-      if (path) outputs.push({ index: outputs.length + 1, image_path: path });
+      const path = layout?.output?.image_path || typeset?.output?.image_path || pages[i]?.image_path;
+      if (path) outputs.push({ index: i + 1, image_path: path, original: !layout?.output?.image_path && !typeset?.output?.image_path });
     }
     return {
       title: importRecord?.output?.title || window.__comicSelectedProject?.name || "Comic Chapter",
@@ -724,6 +727,15 @@
     progress(0, 0, labels[names.indexOf(stage)] + " ကို ရွေးထားသည်။", labels[names.indexOf(stage)], null);
   }
   function updatePageNavigation() {
+    const picker = $("page-select");
+    if (picker) {
+      if (picker.options.length !== pages.length) {
+        picker.replaceChildren();
+        pages.forEach((item, index) => { const option=document.createElement("option"); option.value=String(index); option.textContent=String(index+1).padStart(3,"0")+" · "+(item.filename||item.source_member||("Page "+(index+1))); picker.append(option); });
+      }
+      picker.disabled = running || !pages.length;
+      picker.value = pages.length ? String(pageIndex) : "";
+    }
     $("page-counter").textContent = pages.length ? "စာမျက်နှာ " + (pageIndex + 1) + " / " + pages.length : "စာမျက်နှာ မရှိသေးပါ";
     $("page-file-name").textContent = page()?.filename || page()?.source_member || (pages.length ? "Imported comic page" : "EPUB / ZIP / Images ကို Import လုပ်ပါ");
     $("page-previous").disabled = running || pageIndex <= 0;
@@ -908,7 +920,7 @@
       const lastRendered = renderedPages.length ? renderedPages[renderedPages.length - 1].index - 1 : -1;
       if (lastRendered >= 0) pageIndex = lastRendered;
       await loadPageHistory().catch(() => {});
-      current = "typeset";
+      current = "layout";
       showCurrent();
       updatePageNavigation();
     }
