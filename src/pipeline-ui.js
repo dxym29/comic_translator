@@ -424,7 +424,8 @@
             // Resize uniformly so the text's line layout stays proportional.
             const dx = (e.clientX - sx) / scale;
             const dy = (e.clientY - sy) / scale;
-            const factor = Math.max(0.15, Math.min(8, 1 + Math.max(dx / Math.max(1, ow), dy / Math.max(1, oh))));
+            const widthChange = dx / Math.max(1, ow), heightChange = dy / Math.max(1, oh);
+            const factor = Math.max(0.15, Math.min(8, 1 + (Math.abs(widthChange) >= Math.abs(heightChange) ? widthChange : heightChange)));
             region.width = Math.max(24, Math.round(ow * factor));
             region.height = Math.max(22, Math.round(oh * factor));
             region.font_scale = Math.max(0.15, Math.min(8, originalFontScale * factor));
