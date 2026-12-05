@@ -696,6 +696,7 @@
       if (padding) padding.value = String((item.input || {}).padding_ratio ?? 0.02);
     }
     if (current === "layout") {
+      renderStudioPairs();
       const settings = draft?.input || item.input || defaultInput("layout");
       $("typeset-font-family").value = settings.font_family || window.__comicSelectedProject?.font_family || "Noto Sans Myanmar";
       $("typeset-font-size").value = settings.font_size || 42;
@@ -1207,6 +1208,14 @@
   $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));
   $("studio-add-pair").addEventListener("click", addStudioPair);
   $("studio-delete-pair").addEventListener("click", () => { if (studioSelectedId) deleteStudioPair(studioSelectedId); });
+  $("studio-render-preview").addEventListener("click", async () => {
+    try {
+      const input = studioInput();
+      await runStage("layout", { input, silent: true });
+      updatePreviews();
+      message("ပြင်ထားတဲ့ စာသားအတွဲများအတိုင်း Preview ပြန်ရေးဆွဲပြီးပါပြီ။");
+    } catch (error) { message("Preview ပြန်ဆွဲမရပါ — " + error.message, true); }
+  });
   $("studio-translation-text").addEventListener("input", e => studioUpdateText("translation", e.target.value));
   $("studio-font-family").addEventListener("change", e => {
     $("typeset-font-family").value = e.target.value;
