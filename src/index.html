@@ -98,14 +98,15 @@
           <div class="stage-sidebar">
             <h3>လုပ်ဆောင်မည့်အဆင့်</h3>
             <div class="pipeline-stage-list" id="pipeline-stage-list"></div>
-            <div class="pipeline-manual-actions">
-              <button id="pipeline-run" class="primary-button">ဒီအဆင့် စတင်ရန်</button>
-              <button id="pipeline-save" class="secondary-button">Project တစ်ခုလုံး Save / Export</button>
-              <button id="pipeline-next" class="secondary-button">နောက်အဆင့် →</button>\n            </div>
+            <div class="pipeline-manual-actions" hidden>
+              <button id="pipeline-run" class="primary-button">လက်ရှိစာမျက်နှာကို Auto ပြန်လုပ်ရန်</button>
+              <button id="pipeline-save" class="secondary-button">Project Save / Export</button>
+              <button id="pipeline-next" class="secondary-button">Manual Edit →</button>
+            </div>
           </div>
           <div class="stage-main">
             <section id="manual-studio" class="manual-studio">
-          <nav class="studio-menu"><button type="button" data-studio-stage="extract_translate">01 · Auto Processing (OCR + Translate + Clean + Typeset)</button><button type="button" data-studio-stage="layout">04 · Manual Review & Free Edit</button></nav><div class="studio-toolbar"><div><span class="eyebrow">MANUAL COMIC EDITING STUDIO</span><strong>စာသားနှင့် ဘာသာပြန်ကို ပုံပေါ်မှာ တိုက်ရိုက်ပြင်ဆင်ရန်</strong></div><div class="studio-toolbar-actions"><button id="pipeline-save-page" class="primary-button" type="button" disabled>ဒီပုံကို PNG သိမ်းရန်</button><button id="studio-fit" class="secondary-button" type="button">Fit</button><button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button><button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button></div></div>
+          <nav class="studio-menu"><button type="button" data-studio-stage="extract_translate">01 · Auto Processing (OCR + Translate + Clean + Typeset)</button><button type="button" data-studio-stage="layout">04 · Manual Review & Free Edit</button></nav><div class="studio-toolbar"><div><span class="eyebrow">MANUAL COMIC EDITING STUDIO</span><strong>စာသားနှင့် ဘာသာပြန်ကို ပုံပေါ်မှာ တိုက်ရိုက်ပြင်ဆင်ရန်</strong></div><div class="studio-toolbar-actions"><button id="pipeline-run-visible" class="secondary-button" type="button">လက်ရှိပုံ Auto ပြန်လုပ်ရန်</button><button id="pipeline-save-visible" class="secondary-button" type="button">Project Save / Export</button><button id="pipeline-save-page" class="primary-button" type="button" disabled>ဒီပုံကို Save PNG</button><button id="studio-fit" class="secondary-button" type="button">Fit</button><button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button><button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button></div></div>
           <div class="studio-layout">
             <aside class="studio-pairs"><div class="studio-panel-heading">စာသားအတွဲ Workspace <small id="studio-pair-count">0</small></div><div id="studio-pair-list" class="studio-pair-list"><p class="studio-empty">OCR ပြီးနောက် စာသားအတွဲများ ပေါ်လာပါမည်။</p></div></aside>
             <section class="studio-preview-columns">
