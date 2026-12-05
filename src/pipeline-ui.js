@@ -1017,11 +1017,20 @@
   $("page-next").addEventListener("click", () => changePage(1).catch(error => message(error.message, true)));
   $("pipeline-run").addEventListener("click", async () => {
     try {
-      // Respect the visible editor: manual corrections must not be overwritten
-      // by prepareStage when the user presses Run.
-      const input = parseEditor("pipeline-input");
-      await runStage(current, { input });
-    } catch (error) { message("အဆင့် မအောင်မြင်ပါ — " + error.message, true); }
+      if (current === "extract_translate") {
+        await runStage("extract_translate", { input: parseEditor("pipeline-input") });
+        await runStage("remove", { input: defaultInput("remove") });
+        await runStage("typeset", { input: defaultInput("typeset") });
+        await loadPageHistory();
+        current = "layout";
+        $("pipeline-input").value = json(defaultInput("layout"));
+        $("pipeline-output").value = json(history.layout?.output || {});
+        showCurrent();
+        message("ဒီစာမျက်နှာ Auto Processing ပြီးပါပြီ။ အဆင့် ၄ မှာ Manual ပြင်နိုင်ပါပြီ။");
+      } else {
+        await runStage("layout", { input: parseEditor("pipeline-input") });
+      }
+    } catch (error) { message("လုပ်ဆောင်မှု မအောင်မြင်ပါ — " + error.message, true); }
   });
   $("pipeline-save").addEventListener("click", () => saveProject().catch(error => message(error.message, true)));
   $("pipeline-save-page").addEventListener("click", async () => {
