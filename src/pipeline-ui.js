@@ -1026,6 +1026,8 @@
     showCurrent();
     message("ရွေးထားသော စာမျက်နှာကို Manual Review အတွက် ဖွင့်ပြီးပါပြီ။");
   });
+  $("pipeline-run-visible").addEventListener("click", () => $("pipeline-run").click());
+  $("pipeline-save-visible").addEventListener("click", () => $("pipeline-save").click());
   $("pipeline-run").addEventListener("click", async () => {
     try {
       if (current === "extract_translate") {
