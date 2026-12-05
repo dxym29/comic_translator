@@ -541,7 +541,11 @@
     const source = page()?.image_path || "";
     const originalPath = source;
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
-    const outPath = current === "layout" ? (history.layout?.output?.image_path || cleanPath) : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
+    // Manual Review must display the already-rendered Typeset page from Auto Run.
+    // The layout stage is only created after the user edits; before that, use Typeset output.
+    const outPath = current === "layout"
+      ? (history.layout?.output?.image_path || history.typeset?.output?.image_path || cleanPath)
+      : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
     renderManualEditors();
@@ -614,9 +618,13 @@
     if (stage === "layout") {
       // Step 4 starts from the exact translated regions used by Step 3.
       // Preserve Step 3 bubble geometry as the initial free-layout position.
-      const savedTypeset = stageDrafts.get(draftKey("typeset"))?.input || history.typeset?.input || defaultInput("typeset");
-      const paired = savedTypeset.regions?.length ? savedTypeset.regions :
-        (stageDrafts.get(draftKey("extract_translate"))?.input?.regions || history.extract_translate?.output?.regions || []);
+      const typesetDraft = stageDrafts.get(draftKey("typeset"))?.input;
+      const savedTypeset = typesetDraft?.regions?.length ? typesetDraft :
+        (history.typeset?.input?.regions?.length ? history.typeset.input : defaultInput("typeset"));
+      // Reopen saved Auto Run pages even if the Typeset run input was not retained.
+      const combinedPairs = stageDrafts.get(draftKey("extract_translate"))?.input?.regions ||
+        history.extract_translate?.output?.regions || [];
+      const paired = savedTypeset.regions?.length ? savedTypeset.regions : combinedPairs;
       const sourceRegions = paired;
       const regions = sourceRegions.map((region, index) => {
         const x = Number(region.x ?? region.bubble_x ?? 0);
