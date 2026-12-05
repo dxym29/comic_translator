@@ -441,3 +441,73 @@ body:has(#pipeline-workbench:not([hidden])) .pipeline-manual-actions{display:non
   #manual-studio[data-stage="layout"] .studio-inspector{grid-column:1;grid-row:auto}
   #manual-studio[data-stage="layout"] .studio-pair-list{max-height:260px}
 }
+
+
+/* Manual Review: override legacy named-grid rules that pushed the studio into a narrow column. */
+body.project-open #manual-studio .studio-menu{
+  position:static!important;display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;gap:8px!important;margin:0 0 12px!important;
+  width:100%!important;clear:both!important;
+}
+body.project-open #manual-studio .studio-toolbar{
+  position:static!important;display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:space-between!important;
+  width:100%!important;margin:0 0 12px!important;gap:10px!important;
+}
+body.project-open #manual-studio .studio-layout{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:none!important;grid-auto-flow:row!important;
+  gap:12px!important;width:100%!important;min-width:0!important;
+  margin:0!important;align-items:start!important;
+}
+body.project-open #manual-studio .studio-pairs,
+body.project-open #manual-studio .studio-preview-columns,
+body.project-open #manual-studio .studio-inspector{
+  grid-area:auto!important;grid-column:1!important;grid-row:auto!important;
+  position:static!important;width:100%!important;max-width:none!important;
+  min-width:0!important;margin:0!important;
+}
+body.project-open #manual-studio .studio-pair-list{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  gap:8px!important;max-height:130px!important;overflow-x:auto!important;
+  overflow-y:hidden!important;width:100%!important;
+}
+body.project-open #manual-studio .studio-pair-list>*{
+  flex:0 0 190px!important;min-width:190px!important;max-width:240px!important;
+}
+body.project-open #manual-studio .studio-preview-columns{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;align-items:start!important;
+}
+body.project-open #manual-studio .studio-preview-columns>.studio-canvas-panel{
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+}
+body.project-open #manual-studio .studio-preview-columns .zoom-viewport{
+  width:100%!important;height:calc(100vh - 330px)!important;
+  min-height:420px!important;max-height:850px!important;
+  overflow:auto!important;position:relative!important;
+}
+body.project-open #manual-studio .studio-preview-columns .zoom-viewport img{
+  display:block!important;width:100%!important;height:auto!important;
+  max-width:none!important;object-fit:contain!important;
+}
+body.project-open #manual-studio .studio-inspector{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;align-items:start!important;
+}
+body.project-open #manual-studio .studio-inspector>.studio-panel-heading,
+body.project-open #manual-studio .studio-inspector>.studio-pair-actions,
+body.project-open #manual-studio .studio-inspector>#studio-render-preview,
+body.project-open #manual-studio .studio-inspector>.settings-hint{grid-column:1/-1!important}
+body.project-open #manual-studio .studio-inspector textarea{width:100%!important;min-height:100px!important}
+body.project-open #manual-studio .studio-inspector #studio-translation-text{min-height:130px!important}
+body.project-open #manual-studio .typeset-drag-box.free-layout-box{
+  box-sizing:border-box!important;background:rgba(18,20,25,.10)!important;
+  border:1px dashed rgba(229,189,114,.85)!important;
+}
+@media(max-width:850px){
+  body.project-open #manual-studio .studio-preview-columns{grid-template-columns:minmax(0,1fr)!important}
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:340px!important}
+  body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
+}
