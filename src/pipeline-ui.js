@@ -677,6 +677,7 @@
       model.closest("label").hidden = current !== "remove" && current !== "layout";
       $("mask-padding-label").hidden = current !== "remove" && current !== "layout";
       $("removal-mode-label").hidden = current !== "remove" && current !== "layout";
+      $("pipeline-reclean").hidden = current !== "layout";
       model.value = (item.input || {}).model || "lama_manga";
       const removalMode = $("removal-mode");
       if (removalMode) removalMode.value = (item.input || {}).removal_mode || "speech_text_only";
