@@ -365,3 +365,26 @@ body.project-open .studio-menu{display:flex!important;flex-direction:row!importa
 #manual-studio[data-stage="remove"] .studio-pairs,#manual-studio[data-stage="remove"] .studio-inspector,#manual-studio[data-stage="typeset"] .studio-pairs,#manual-studio[data-stage="typeset"] .studio-inspector,#manual-studio[data-stage="layout"] .studio-pairs{display:none!important}
 #manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(0,1fr) 235px!important;grid-template-areas:"previews inspector"!important}
 #manual-studio[data-stage="remove"] .studio-layout,#manual-studio[data-stage="typeset"] .studio-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"previews"!important}
+
+
+/* Project-wide auto workflow with a compact page picker and a single manual review stage. */
+.page-picker-bar{display:grid;grid-template-columns:minmax(260px,1fr) auto auto;align-items:center;gap:12px}
+.page-select-label{display:grid;gap:5px;color:#d9bd8a;font-size:11px}
+.page-select-label select{width:100%;min-width:0;padding:10px;background:#171c25;color:#f0f2f5;border:1px solid #444d5a;border-radius:7px}
+.page-picker-actions{display:flex;gap:6px}
+body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:minmax(0,1fr)!important}
+body:has(#pipeline-workbench:not([hidden])) .stage-sidebar{display:none!important}
+body:has(#pipeline-workbench:not([hidden])) .pipeline-manual-actions{display:none!important}
+#manual-studio .studio-menu{display:flex}
+#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(170px,210px) minmax(0,1fr) minmax(210px,235px)!important;grid-template-areas:none!important}
+#manual-studio[data-stage="layout"] .studio-pairs,
+#manual-studio[data-stage="layout"] .studio-inspector{display:block!important}
+#manual-studio[data-stage="layout"] .studio-inspector>label{display:grid!important}
+#manual-studio[data-stage="layout"] .studio-inspector .studio-font-control{display:grid!important}
+#manual-studio[data-stage="layout"] .studio-inspector #studio-font-refresh{display:block!important}
+#manual-studio[data-stage="layout"] .studio-preview-columns{grid-column:2;grid-row:1}
+#manual-studio[data-stage="layout"] .studio-inspector{grid-column:3;grid-row:1}
+#manual-studio[data-stage="layout"] .studio-pairs{grid-column:1;grid-row:1}
+.studio-toolbar-actions{flex-wrap:wrap}
+@media(max-width:1100px){#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(150px,190px) minmax(0,1fr)!important}#manual-studio[data-stage="layout"] .studio-inspector{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){.page-picker-bar{grid-template-columns:1fr}.page-picker-actions{justify-content:flex-end}#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:1fr!important}#manual-studio[data-stage="layout"] .studio-preview-columns,#manual-studio[data-stage="layout"] .studio-inspector,#manual-studio[data-stage="layout"] .studio-pairs{grid-column:1;grid-row:auto}}
