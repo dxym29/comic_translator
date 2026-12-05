@@ -289,10 +289,24 @@
 
   function combineHistory(extractRun, translateRun) {
     if (!extractRun?.output?.regions?.length) return null;
-    const translations=translateRun?.output?.translations||[], byId=new Map(translations.map(t=>[String(t.id),String(t.text||"")]));
+    const translations=Array.isArray(translateRun?.output?.translations)?translateRun.output.translations:[];
     const grouped=new Map();
-    extractRun.output.regions.forEach((r,i)=>{const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:byId.get(id)||byId.get(rid)||""});else{const group=grouped.get(id);const line=String(r.text||"").trim();if(line&&!group.text.split("\n").includes(line))group.text=[group.text,line].filter(Boolean).join("\n")}});
-    const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:[...grouped.values()],translations};
+    extractRun.output.regions.forEach((r,i)=>{
+      const rid=String(r.id||i+1),id=String(r.bubble_id||("region-"+rid));
+      if(!grouped.has(id))grouped.set(id,{...r,id,bubble_id:id,x:Number(r.bubble_x??r.x??0),y:Number(r.bubble_y??r.y??0),width:Number(r.bubble_width??r.width??120),height:Number(r.bubble_height??r.height??60),translated_text:""});
+      else {const group=grouped.get(id),line=String(r.text||"").trim();if(line&&!group.text.split("\n").includes(line))group.text=[group.text,line].filter(Boolean).join("\n");}
+    });
+    const bubbles=[...grouped.values()];
+    const textOf=t=>String(t?.text??t?.translated_text??t?.translation??t?.value??"").trim();
+    const byId=new Map(translations.map(t=>[String(t.id??t.bubble_id??t.region_id??""),textOf(t)]).filter(([id,value])=>id&&value));
+    bubbles.forEach((bubble,index)=>{
+      // Gemini should preserve ids; positional fallback keeps a valid returned
+      // translation attached when a model changes only the id representation.
+      const exact=byId.get(String(bubble.id))||byId.get(String(bubble.bubble_id));
+      const positional=textOf(translations[index]);
+      bubble.translated_text=exact||positional||"";
+    });
+    const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:bubbles,translations};
     return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||"",regions:output.regions},output,manual:false};
   }
   function addStudioPair(){if(current!=="extract_translate"&&current!=="layout")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||input.width||800),h=Number(history.extract?.output?.height||input.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:Math.round(w*.15),y:Math.round(h*.15),width:bw,height:bh,bubble_x:Math.round(w*.15),bubble_y:Math.round(h*.15),bubble_width:bw,bubble_height:bh,font_scale:1,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs();renderDraggableBubbles()}
@@ -571,7 +585,7 @@
       if (paired.length) return { image_path:history.remove?.output?.image_path || history.extract?.output?.image_path || source, regions:paired.map(r=>({...r})), font_family:window.__comicSelectedProject?.font_family || "Noto Sans Myanmar", style:window.__comicSelectedProject?.typesetting_style || "original_bubble", font_size:42, alignment:"center", padding_ratio:.07, line_spacing:1, outline_width:2, text_color:"#171717", outline_color:"#ffffff" };
       const regions = history.extract?.output?.regions || [];
       const translations = history.translate?.output?.translations || [];
-      const byId = new Map(translations.map(t => [String(t.id), String(t.text || "").trim()]));
+      const byId = new Map(translations.map(t => [String(t.id ?? t.bubble_id ?? t.region_id ?? ""), String(t.text ?? t.translated_text ?? t.translation ?? t.value ?? "").trim()]));
       const balloons = new Map();
       regions.forEach((r, i) => {
         // OCR line regions are grouped into one translation per detected balloon.
@@ -579,7 +593,7 @@
         const regionId = String(r.id || i + 1);
         const key = String(r.bubble_id || ("region-" + regionId));
         if (!balloons.has(key)) {
-          const translated = byId.get(key) || byId.get(regionId) || "";
+          const translated = byId.get(key) || byId.get(regionId) || String(translations[balloons.size]?.text ?? translations[balloons.size]?.translated_text ?? translations[balloons.size]?.translation ?? "").trim();
           balloons.set(key, {
             ...r,
             id: key,
