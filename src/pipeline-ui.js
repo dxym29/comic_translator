@@ -1028,6 +1028,20 @@
     message("ရွေးထားသော စာမျက်နှာကို Manual Review အတွက် ဖွင့်ပြီးပါပြီ။");
   });
   $("pipeline-run-visible").addEventListener("click", () => $("pipeline-run").click());
+  $("pipeline-reclean").addEventListener("click", async () => {
+    try {
+      const cleanInput = defaultInput("remove");
+      cleanInput.model = $("inpainting-model").value;
+      cleanInput.removal_mode = $("removal-mode").value;
+      cleanInput.padding_ratio = Number($("mask-padding").value);
+      const cleaned = await runStage("remove", { input: cleanInput });
+      const layoutInput = parseEditor("pipeline-input");
+      layoutInput.image_path = cleaned.image_path || cleanInput.image_path;
+      $("pipeline-input").value = json(layoutInput);
+      await runStage("layout", { input: layoutInput });
+      message("Clean ကို Setting အသစ်နဲ့ ပြန်လုပ်ပြီး Manual Layout ကို ပြန်ရေးဆွဲပြီးပါပြီ။");
+    } catch (error) { message("Clean ပြန်လုပ်မရပါ — " + error.message, true); }
+  });
   $("pipeline-save-visible").addEventListener("click", () => $("pipeline-save").click());
   $("pipeline-run").addEventListener("click", async () => {
     try {
