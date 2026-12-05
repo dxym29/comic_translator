@@ -259,6 +259,7 @@
     $("studio-translation-text").value = pair.translationText;
     $("studio-font-family").value = $("typeset-font-family").value;
     $("studio-font-size").value = $("typeset-font-size").value;
+    $("studio-delete-pair").disabled = false;
     renderStudioPairs();
     if (refreshOverlay) renderDraggableBubbles();
   }
@@ -270,6 +271,7 @@
     host.replaceChildren();
     const add=document.createElement("button"); add.type="button"; add.className="studio-add-pair"; add.textContent="+ စာသားအတွဲအသစ်ထည့်ရန်"; add.addEventListener("click",addStudioPair); host.append(add);
     if (!pairs.length) { const empty=document.createElement("p"); empty.className="studio-empty"; empty.textContent="စာသားအတွဲမရှိသေးပါ။"; host.append(empty); return; }
+    $("studio-delete-pair").disabled = !pairs.some(pair => pair.id === studioSelectedId);
     pairs.forEach((pair, i) => {
       const card = document.createElement("button");
       card.type = "button"; card.className = "studio-pair" + (pair.id === studioSelectedId ? " selected" : "");
@@ -293,8 +295,8 @@
     const output={image_path:extractRun.output.image_path,width:extractRun.output.width,height:extractRun.output.height,regions:[...grouped.values()],translations};
     return {stage:"extract_translate",status:translateRun?.status||extractRun.status||"completed",input:{image_path:extractRun.input?.image_path||"",regions:output.regions},output,manual:false};
   }
-  function addStudioPair(){if(current!=="extract_translate")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||800),h=Number(history.extract?.output?.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:20,y:20,width:bw,height:bh,bubble_x:20,bubble_y:20,bubble_width:bw,bubble_height:bh,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs()}
-  function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-source-text").value="";$("studio-translation-text").value="";renderStudioPairs()}
+  function addStudioPair(){if(current!=="extract_translate"&&current!=="layout")return;const input=studioInput();input.regions=Array.isArray(input.regions)?input.regions:[];const id="manual-"+Date.now(),w=Number(history.extract?.output?.width||input.width||800),h=Number(history.extract?.output?.height||input.height||1200),bw=Math.max(100,Math.round(w*.7)),bh=Math.max(60,Math.round(h*.08));input.regions.push({id,bubble_id:id,text:"",translated_text:"",x:Math.round(w*.15),y:Math.round(h*.15),width:bw,height:bh,bubble_x:Math.round(w*.15),bubble_y:Math.round(h*.15),bubble_width:bw,bubble_height:bh,font_scale:1,kind:"dialogue"});studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelect(id);renderStudioPairs();renderDraggableBubbles()}
+  function deleteStudioPair(id){const input=studioInput();input.regions=(input.regions||[]).filter(r=>String(r.bubble_id||r.id)!==String(id));studioSaveSnapshot();$("pipeline-input").value=json(input);studioSelectedId="";$("studio-selected-label").textContent="မရွေးရသေးပါ";$("studio-source-text").value="";$("studio-translation-text").value="";$("studio-delete-pair").disabled=true;renderStudioPairs();renderDraggableBubbles()}
   async function runCombinedStage(input, options={}){const cid=pageChapter(pageIndex);const total=options.total||1,done=options.done||0;const stageLabel=labels[0];progress(done+0.5,total,"OCR စာသားတွေကို ရှာဖွေနေသည်…",stageLabel,pageIndex+1);message("အဆင့် ၁ — OCR စာသားရှာဖွေနေသည်…");const a=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/extract/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:input.image_path||page()?.image_path||""}})});history.extract=a.run;pageHistories.set(historyKey(pageIndex),{...history});progress(done+0.9,total,"OCR ပြီးပါပြီ။ မြန်မာဘာသာပြန်နေသည်…",stageLabel,pageIndex+1);message("အဆင့် ၁ — မြန်မာဘာသာပြန်နေသည်…");const b=await request("/api/v1/projects/"+encodeURIComponent(projectId())+"/pipeline/translate/run?chapter_id="+encodeURIComponent(cid),{method:"POST",body:JSON.stringify({input:{image_path:a.run.output.image_path,regions:a.run.output.regions}})});history.translate=b.run;const combined=combineHistory(a.run,b.run);history.extract_translate=combined;for(const downstream of ["remove","typeset","layout"])delete history[downstream];for(const downstream of ["remove","typeset","layout"])stageDrafts.delete(draftKey(downstream));pageHistories.set(historyKey(pageIndex),{...history});const edit={image_path:combined.output.image_path,regions:combined.output.regions.map(r=>({...r}))};$("pipeline-input").value=json(edit);$("pipeline-output").value=json(combined.output);stageDrafts.set(draftKey("extract_translate"),{input:edit,output:combined.output});renderStages();renderStudioPairs();updatePreviews();progress(done+1,total,"စာသားရှာဖွေခြင်းနှင့် ဘာသာပြန်ခြင်း ပြီးပါပြီ။",stageLabel,pageIndex+1);message("အဆင့် ၁ ပြီးပါပြီ။");return combined.output}
   async function saveProject(){
     // Capture current edits only after the user explicitly presses Save.
@@ -416,10 +418,16 @@
         const sx = event.clientX, sy = event.clientY;
         const ox = Number(region.x || 0), oy = Number(region.y || 0);
         const ow = Number(region.width || 0), oh = Number(region.height || 0);
+        const originalFontScale = Number(region.font_scale || 1);
         const move = e => {
           if (resizing) {
-            region.width = Math.max(24, Math.round(ow + (e.clientX - sx) / scale));
-            region.height = Math.max(22, Math.round(oh + (e.clientY - sy) / scale));
+            // Resize uniformly so the text's line layout stays proportional.
+            const dx = (e.clientX - sx) / scale;
+            const dy = (e.clientY - sy) / scale;
+            const factor = Math.max(0.15, Math.min(8, 1 + Math.max(dx / Math.max(1, ow), dy / Math.max(1, oh))));
+            region.width = Math.max(24, Math.round(ow * factor));
+            region.height = Math.max(22, Math.round(oh * factor));
+            region.font_scale = Math.max(0.15, Math.min(8, originalFontScale * factor));
             box.style.width = (region.width * scale) + "px";
             box.style.height = (region.height * scale) + "px";
           } else {
@@ -1197,6 +1205,8 @@
     button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true)))
   );
   $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));
+  $("studio-add-pair").addEventListener("click", addStudioPair);
+  $("studio-delete-pair").addEventListener("click", () => { if (studioSelectedId) deleteStudioPair(studioSelectedId); });
   $("studio-translation-text").addEventListener("input", e => studioUpdateText("translation", e.target.value));
   $("studio-font-family").addEventListener("change", e => {
     $("typeset-font-family").value = e.target.value;
