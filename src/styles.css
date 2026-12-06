@@ -511,3 +511,32 @@ body.project-open #manual-studio .typeset-drag-box.free-layout-box{
   body.project-open #manual-studio .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:340px!important}
   body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Keep the text-pair workspace inside the inspector instead of a separate full-width strip. */
+body.project-open #manual-studio .studio-layout{grid-template-columns:minmax(0,1fr)!important}
+body.project-open #manual-studio .studio-inspector{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;align-items:start!important
+}
+body.project-open #manual-studio .studio-inspector>.studio-panel-heading,
+body.project-open #manual-studio .studio-inspector>.studio-pairs,
+body.project-open #manual-studio .studio-inspector>.settings-hint{grid-column:1/-1!important}
+body.project-open #manual-studio .studio-inspector>.studio-pairs{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-width:0!important;margin:0!important;padding:10px!important;
+}
+body.project-open #manual-studio .studio-inspector .studio-pair-list{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  gap:8px!important;max-height:150px!important;overflow-x:auto!important;
+  overflow-y:hidden!important;width:100%!important;
+}
+body.project-open #manual-studio .studio-inspector .studio-pair-list>*{
+  flex:0 0 190px!important;min-width:190px!important;max-width:240px!important;
+}
+body.project-open #manual-studio .studio-inspector .studio-pair{
+  min-height:94px!important;white-space:normal!important;text-align:left!important;
+}
+body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{display:inline-flex!important}
+@media(max-width:850px){
+  body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
+}
