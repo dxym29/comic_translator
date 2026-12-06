@@ -540,3 +540,26 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
 @media(max-width:850px){
   body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Remote iPhone/iPad browser workspace */
+@media (max-width: 760px) {
+  html, body { min-width: 0; width: 100%; overflow-x: hidden; }
+  .app-shell { display: block; min-width: 0; }
+  .sidebar { display: none; }
+  .main-content { width: 100%; min-width: 0; padding: 12px; }
+  .topbar { gap: 8px; flex-wrap: wrap; }
+  .welcome-panel { grid-template-columns: 1fr; }
+  .workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .projects-section, .project-workspace, .pipeline-workbench,
+  #pipeline-workbench, .manual-studio, .studio-workspace { min-width: 0; width: 100%; }
+  .pipeline-preview-grid, .preview-grid, .studio-preview-grid { grid-template-columns: 1fr !important; }
+  .pipeline-preview-panel, .preview-panel { min-width: 0; width: 100%; }
+  .pipeline-preview-viewport, .preview-viewport { max-height: 65vh; }
+  .studio-toolbar, .pipeline-toolbar, .pipeline-stage-list { flex-wrap: wrap; }
+  button, select, input { max-width: 100%; }
+}
+@media (max-width: 430px) {
+  .main-content { padding: 8px; }
+  .workflow { grid-template-columns: 1fr 1fr; }
+  .project-row { flex-wrap: wrap; }
+}
