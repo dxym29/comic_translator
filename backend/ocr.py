@@ -212,14 +212,17 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
             if by1 - ay2 > max(24, int(max(a["height"], b["height"]) * 1.8)):
                 break
             vertical_gap = max(0, max(ay1, by1) - min(ay2, by2))
-            max_height = max(a["height"], b["height"])
-            if vertical_gap > max(18, int(max_height * 1.6)):
+            min_height = min(a["height"], b["height"])
+            if vertical_gap > max(12, int(min_height * 1.15)):
                 continue
             overlap = max(0, min(ax2, bx2) - max(ax1, bx1))
             overlap_ratio = overlap / max(1, min(a["width"], b["width"]))
             bcx = (bx1 + bx2) / 2
-            center_limit = max(24, int(max(a["width"], b["width"]) * 0.45))
-            if overlap_ratio >= 0.28 or abs(acx - bcx) <= center_limit:
+            narrower_width = min(a["width"], b["width"])
+            center_limit = max(14, int(narrower_width * 0.24))
+            # Only join lines that occupy the same horizontal text column.
+            # The previous OR condition merged nearby dialogue from adjacent balloons.
+            if overlap_ratio >= 0.18 and abs(acx - bcx) <= center_limit:
                 union(left, right)
 
     clusters: dict[int, list[int]] = {}
