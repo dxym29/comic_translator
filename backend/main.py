@@ -12,6 +12,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 
 from .projects import create_project, get_project, list_projects
 from .region_grouping import group_text_regions
@@ -272,3 +273,8 @@ def group_regions(payload: dict):
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not group OCR text lines: {exc}") from exc
     return {"groups": groups, "count": len(groups)}
+
+
+# Serve the same UI in a browser for secure remote access through Tailscale Serve.
+# The Electron desktop app continues loading src/index.html directly.
+app.mount("/", StaticFiles(directory=str(Path(__file__).resolve().parent.parent / "src"), html=True), name="web")
