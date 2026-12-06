@@ -763,6 +763,17 @@ def run_pipeline_stage(project_id: str, stage: str, payload: StageInput, chapter
                             fallback = str(imported_pages[page_number - 1].get("image_path", ""))
                 if Path(fallback).expanduser().is_file():
                     stage_input["image_path"] = fallback
+        # Keep generated files unique per chapter/page. Different chapters
+        # commonly contain page-0001.jpg; a shared output filename let later
+        # chapters overwrite earlier chapters' cleaned/rendered PNGs.
+        if stage in {"remove", "typeset", "layout"} and chapter_id:
+            image_stem = Path(str(stage_input.get("image_path", "page"))).stem or "page"
+            safe_chapter = re.sub(r"[^A-Za-z0-9_-]+", "_", str(chapter_id)).strip("_") or "chapter"
+            folder_name = "cleaned" if stage == "remove" else "rendered"
+            suffix = "-cleaned.png" if stage == "remove" else ("-mm.png" if stage == "typeset" else "-free-layout.png")
+            output_dir = get_data_dir() / "projects" / project["id"] / folder_name / safe_chapter
+            output_dir.mkdir(parents=True, exist_ok=True)
+            stage_input["output_path"] = str(output_dir / (image_stem + suffix))
         if stage == "translate" and not stage_input.get("image_path"):
             latest = {item["stage"]: item for item in _latest(project_id, chapter_id)}
             # Prefer the cleaned page for visual tone/context; fall back to OCR source.
