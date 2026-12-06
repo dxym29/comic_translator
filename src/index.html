@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src http://127.0.0.1:43128">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:43128">
   <title>Comic Translator</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -169,6 +169,7 @@
       <div class="dialog-actions"><button type="button" id="cancel-project-secondary" class="secondary-button">Cancel</button><button type="submit" class="primary-button">Create project</button></div>
     </form>
   </dialog>
+  <script src="./web-bridge.js"></script>
   <script src="./renderer.js"></script>
   <script src="./pipeline-ui.js"></script>
 </body>
