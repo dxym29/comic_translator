@@ -1050,12 +1050,20 @@
     const safeChapter = String(chapter()).split("").map(ch => /[0-9A-Za-z_-]/.test(ch) ? ch : "_").join("");
     const extension = ["epub", "pdf", "zip"].includes(format) ? format : "cbz";
     try {
+      if (window.comicTranslator.isWeb) {
+        // Browser downloads are handled by the export link; the file is created
+        // in the project's server-side exports folder.
+        selectedExportPath = ""; selectedExportFormat = "";
+        $("export-destination-label").textContent = "Project folder · Download to iPhone";
+        $("show-export-location").hidden = true;
+        message("Export ကို PC Project folder ထဲသိမ်းပြီး iPhone မှာ Download လုပ်နိုင်ပါမယ်။");
+        return;
+      }
       const chosen = await window.comicTranslator.chooseExportPath({ format, defaultName: safeTitle + "-chapter-" + safeChapter + "." + extension });
       if (!chosen) return;
       selectedExportPath = chosen; selectedExportFormat = format;
       $("export-destination-label").textContent = chosen;
       $("show-export-location").hidden = true;
-      
       message("Export သိမ်းမည့်နေရာ သတ်မှတ်ပြီးပါပြီ။");
     } catch (error) { message("Export destination မရွေးနိုင်ပါ — " + error.message, true); }
   });
