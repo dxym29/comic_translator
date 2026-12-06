@@ -259,7 +259,7 @@
     $("studio-translation-text").value = pair.translationText;
     $("studio-font-family").value = $("typeset-font-family").value;
     $("studio-font-size").value = $("typeset-font-size").value;
-    $("studio-delete-pair").disabled = false;
+    if ($("studio-delete-pair")) $("studio-delete-pair").disabled = false;
     renderStudioPairs();
     if (refreshOverlay) renderDraggableBubbles();
   }
@@ -271,7 +271,7 @@
     host.replaceChildren();
     const add=document.createElement("button"); add.type="button"; add.className="studio-add-pair"; add.textContent="+ စာသားအတွဲအသစ်ထည့်ရန်"; add.addEventListener("click",addStudioPair); host.append(add);
     if (!pairs.length) { const empty=document.createElement("p"); empty.className="studio-empty"; empty.textContent="စာသားအတွဲမရှိသေးပါ။"; host.append(empty); return; }
-    $("studio-delete-pair").disabled = !pairs.some(pair => pair.id === studioSelectedId);
+    if ($("studio-delete-pair")) $("studio-delete-pair").disabled = !pairs.some(pair => pair.id === studioSelectedId);
     pairs.forEach((pair, i) => {
       const card = document.createElement("button");
       card.type = "button"; card.className = "studio-pair" + (pair.id === studioSelectedId ? " selected" : "");
@@ -765,9 +765,11 @@
   function updatePageNavigation() {
     const picker = $("page-select");
     if (picker) {
-      if (picker.options.length !== pages.length) {
+      const pageSignature = pages.map(item => item.filename || item.source_member || "").join("|");
+      if (picker.options.length !== pages.length || picker.dataset.pageSignature !== pageSignature) {
         picker.replaceChildren();
         pages.forEach((item, index) => { const option=document.createElement("option"); option.value=String(index); option.textContent=String(index+1).padStart(3,"0")+" · "+(item.filename||item.source_member||("Page "+(index+1))); picker.append(option); });
+        picker.dataset.pageSignature = pageSignature;
       }
       picker.disabled = running || !pages.length;
       picker.value = pages.length ? String(pageIndex) : "";
@@ -782,8 +784,21 @@
     $("pipeline-save-page").disabled = running || !page() || !(history.typeset?.output?.image_path || history.layout?.output?.image_path);
     $("pipeline-next").disabled = running || !page() || current === "layout";
   }
+  let loadedProjectId = "";
   async function reload() {
     if (!projectId()) return;
+    const nextProjectId = String(projectId());
+    if (loadedProjectId !== nextProjectId) {
+      loadedProjectId = nextProjectId;
+      // Never reuse the previous project's page list, chapter, or cached stage drafts.
+      pageHistories.clear();
+      stageDrafts.clear();
+      history = {};
+      pages = [];
+      importRecord = null;
+      pageIndex = 0;
+      $("pipeline-chapter").value = "chapter-1";
+    }
     pageIndex = 0;
     await loadImport();
     if (page()) await loadPageHistory();
@@ -1229,8 +1244,8 @@
     button.addEventListener("click", () => selectStage(button.dataset.studioStage).catch(error => message(error.message, true)))
   );
   $("studio-source-text").addEventListener("input", e => studioUpdateText("source", e.target.value));
-  $("studio-add-pair").addEventListener("click", addStudioPair);
-  $("studio-delete-pair").addEventListener("click", () => { if (studioSelectedId) deleteStudioPair(studioSelectedId); });
+  $("studio-add-pair")?.addEventListener("click", addStudioPair);
+  $("studio-delete-pair")?.addEventListener("click", () => { if (studioSelectedId) deleteStudioPair(studioSelectedId); });
   $("studio-render-preview").addEventListener("click", async () => {
     try {
       const input = studioInput();
