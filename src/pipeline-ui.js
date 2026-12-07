@@ -393,8 +393,6 @@
     try { input = parseEditor("pipeline-input"); } catch {}
     const regions = Array.isArray(input.regions) ? input.regions : [];
     if (!regions.length) { overlay.hidden = true; return; }
-    // Keep the editable layer aligned with the image itself. The image can
-    // be centered and resized when the app is snapped or maximized.
     const viewport = $("output-zoom-viewport");
     const imageRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
@@ -404,12 +402,11 @@
     overlay.style.width = image.clientWidth + "px";
     overlay.style.height = image.clientHeight + "px";
     overlay.hidden = false;
+
     regions.forEach(region => {
       if (!region.translated_text) return;
       const box = document.createElement("div");
       box.className = "typeset-drag-box free-layout-box";
-      // The page image is rendered by the same Qt renderer used for PNG export.
-      // This DOM element is only a geometry handle; browser text metrics differ.
       box.textContent = "";
       box.setAttribute("aria-label", region.translated_text);
       box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
@@ -421,21 +418,43 @@
       box.style.height = Math.max(22, Number(region.height || 0) * scale) + "px";
       box.style.fontFamily = $("typeset-font-family")?.value || "Noto Sans Myanmar";
       box.style.fontSize = Math.max(9, Math.min(22, Number($("typeset-font-size")?.value || 42) * scale * 0.62)) + "px";
+
       box.addEventListener("pointerdown", event => {
-        if (event.button !== 0) return;
+        if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
         event.preventDefault();
+        event.stopPropagation();
         studioSelect(box.dataset.regionId, false);
         box.classList.add("selected");
         const resizing = event.target.classList.contains("studio-resize-handle");
         studioSaveSnapshot();
-        box.setPointerCapture(event.pointerId);
+        const pointerId = event.pointerId;
+        try { box.setPointerCapture(pointerId); } catch {}
         const sx = event.clientX, sy = event.clientY;
         const ox = Number(region.x || 0), oy = Number(region.y || 0);
         const ow = Number(region.width || 0), oh = Number(region.height || 0);
         const originalFontScale = Number(region.font_scale || 1);
+        const overlayRect = overlay.getBoundingClientRect();
+
+        // On touch screens, show a floating copy above the finger so the user
+        // can see the exact bubble position instead of covering it with a thumb.
+        let ghost = null;
+        if (event.pointerType !== "mouse") {
+          ghost = document.createElement("div");
+          ghost.className = "typeset-drag-ghost";
+          ghost.textContent = region.translated_text || "";
+          ghost.style.width = Math.max(48, ow * scale) + "px";
+          ghost.style.height = Math.max(28, oh * scale) + "px";
+          overlay.append(ghost);
+        }
+
         const move = e => {
+          if (e.pointerId !== pointerId) return;
+          e.preventDefault();
+          if (ghost) {
+            ghost.style.left = (e.clientX - overlayRect.left) + "px";
+            ghost.style.top = Math.max(4, e.clientY - overlayRect.top - 76) + "px";
+          }
           if (resizing) {
-            // Resize uniformly so the text's line layout stays proportional.
             const dx = (e.clientX - sx) / scale;
             const dy = (e.clientY - sy) / scale;
             const widthChange = dx / Math.max(1, ow), heightChange = dy / Math.max(1, oh);
@@ -445,6 +464,7 @@
             region.font_scale = Math.max(0.15, Math.min(8, originalFontScale * factor));
             box.style.width = (region.width * scale) + "px";
             box.style.height = (region.height * scale) + "px";
+            if (ghost) { ghost.style.width = box.style.width; ghost.style.height = box.style.height; }
           } else {
             region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
             region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
@@ -452,14 +472,15 @@
             box.style.top = (region.y * scale) + "px";
           }
         };
-        const finish = () => {
-          box.removeEventListener("pointermove", move);
-          box.removeEventListener("pointerup", finish);
-          box.removeEventListener("pointercancel", finish);
+        const finish = e => {
+          if (e && e.pointerId !== pointerId) return;
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", finish);
+          window.removeEventListener("pointercancel", finish);
+          if (ghost) ghost.remove();
           $("pipeline-input").value = json(input);
           renderStudioPairs();
           renderBubbleGeometry();
-          // Re-render with Qt after drag/resize so preview pixels match Save PNG.
           runStage("layout", { input: parseEditor("pipeline-input"), silent: true })
             .then(() => {
               updatePreviews();
@@ -467,12 +488,13 @@
             })
             .catch(error => message("Preview ပြန်ရေးဆွဲမရပါ — " + error.message, true));
         };
-        box.addEventListener("pointermove", move);
-        box.addEventListener("pointerup", finish);
-        box.addEventListener("pointercancel", finish);
+        window.addEventListener("pointermove", move, { passive: false });
+        window.addEventListener("pointerup", finish);
+        window.addEventListener("pointercancel", finish);
       });
       const handle = document.createElement("span");
       handle.className = "studio-resize-handle";
+      handle.setAttribute("aria-label", "အရွယ်အစားပြောင်းရန်");
       box.append(handle);
       overlay.append(box);
     });
