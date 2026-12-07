@@ -99,3 +99,19 @@ The UI should use a stable logical file reference (project/page/object key) rath
 - Manual edits and page positions persist and produce the same final PNG as the desktop renderer.
 - Project data and files are private to the authenticated owner.
 - Free-tier quotas and possible overages are visible and bounded.
+
+
+## Manual editor touch-interaction contract
+
+The standalone iPhone editor must implement the same geometry model as the desktop editor, but use touch-first interaction rather than merely scaling the desktop controls:
+
+- A single-finger drag moves the selected text region; dragging the dedicated corner handle resizes it.
+- The active pointer is tracked for the full gesture, with browser page scrolling and text selection suppressed only while manipulating a region.
+- On touch devices, show a floating drag preview above the finger so the finger does not hide the target position.
+- Use a large resize hit target suitable for a fingertip, while retaining precise mouse interaction on desktop.
+- Keep the original image and output image coordinate systems stable across zoom, fit, viewport resize, and scroll. Convert pointer deltas through the rendered-image scale before updating source-image coordinates.
+- Persist geometry changes into the page's editable stage draft and checkpoint; do not lose them when changing pages, reloading, or resuming a batch.
+- Undo/redo must include region position, width, height, and font scale.
+- Do not trigger a full render for every pointer-move event. Update the on-screen geometry during the gesture and render/save once when the gesture ends.
+
+Acceptance checks on iPhone Safari: move a bubble without scrolling the page; resize it using the corner handle; confirm the floating preview remains visible above the finger; zoom the image and repeat; navigate away and back and confirm the saved geometry remains unchanged.
