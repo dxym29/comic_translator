@@ -620,3 +620,29 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     body.project-open .main-content { padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
   }
 }
+
+
+/* Reliable touch editing for Free Layout on phones and tablets. */
+#output-zoom-viewport { touch-action: pan-x pan-y; }
+#typeset-drag-overlay { touch-action: none; }
+#typeset-drag-overlay .typeset-drag-box,
+#typeset-drag-overlay .studio-resize-handle { touch-action: none !important; -webkit-user-select: none; user-select: none; }
+#typeset-drag-overlay .typeset-drag-box { cursor: grab; }
+#typeset-drag-overlay .typeset-drag-box:active { cursor: grabbing; }
+#typeset-drag-overlay .studio-resize-handle {
+  width: 28px !important; height: 28px !important; right: -7px !important; bottom: -7px !important;
+  border-width: 3px !important; border-radius: 7px !important;
+}
+.typeset-drag-ghost {
+  position: absolute; z-index: 1000; pointer-events: none; box-sizing: border-box;
+  transform: translate(-50%, -100%); padding: 6px; overflow: hidden;
+  border: 2px solid #f4cf91; border-radius: 9px;
+  background: rgba(20, 24, 32, .94); color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+  font-size: 14px; line-height: 1.35; text-align: center;
+  overflow-wrap: anywhere; opacity: .96;
+}
+@media (pointer: coarse) {
+  #typeset-drag-overlay .typeset-drag-box { min-width: 30px; min-height: 30px; }
+  #typeset-drag-overlay .studio-resize-handle { width: 34px !important; height: 34px !important; }
+}
