@@ -563,3 +563,60 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
   .workflow { grid-template-columns: 1fr 1fr; }
   .project-row { flex-wrap: wrap; }
 }
+
+
+/* iPhone-first remote workspace layout. Desktop/Electron rules remain unchanged. */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { min-width: 0 !important; overflow-x: hidden !important; }
+  body.project-open .main-content { padding: 8px !important; }
+  body.project-open .topbar { position: sticky; top: 0; z-index: 20; background: #111722; padding: 8px 2px; }
+  body.project-open .topbar h1 { font-size: 20px; }
+  body.project-open .engine-pill { display: none; }
+  body.project-open .section-heading { gap: 8px; align-items: center; flex-wrap: wrap; }
+  body.project-open .page-picker-bar { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 8px !important; }
+  body.project-open .page-picker-bar select,
+  body.project-open select,
+  body.project-open input:not([type="checkbox"]):not([type="file"]),
+  body.project-open textarea { font-size: 16px !important; min-height: 42px; }
+  body.project-open button,
+  body.project-open .file-picker { min-height: 42px; touch-action: manipulation; }
+  body.project-open .page-picker-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  body.project-open .page-picker-actions button { width: 100%; }
+  body.project-open .import-actions { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 8px !important; }
+  body.project-open .import-actions > * { min-width: 0; width: 100%; }
+  body.project-open .import-actions .export-destination-control { grid-column: 1/-1; }
+  body.project-open .export-destination-control { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  body.project-open .pipeline-workbench { padding: 0 !important; }
+  body.project-open .pipeline-message,
+  body.project-open #pipeline-message { overflow-wrap: anywhere; }
+  body.project-open .studio-toolbar,
+  body.project-open .studio-toolbar-actions { display: flex !important; flex-wrap: wrap !important; gap: 7px !important; }
+  body.project-open .studio-toolbar button,
+  body.project-open .studio-toolbar-actions button { flex: 1 1 auto; }
+  body.project-open #manual-studio .studio-layout { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  body.project-open #manual-studio .studio-pairs,
+  body.project-open #manual-studio .studio-preview-columns,
+  body.project-open #manual-studio .studio-inspector { width: 100% !important; max-width: none !important; min-width: 0 !important; }
+  body.project-open #manual-studio .studio-pair-list { max-height: 170px !important; overflow-x: auto !important; overflow-y: hidden !important; }
+  body.project-open #manual-studio .studio-pair-list > * { flex: 0 0 min(78vw,270px) !important; min-width: min(78vw,270px) !important; }
+  body.project-open #manual-studio .studio-preview-columns { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 10px !important; }
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport { height: 58vh !important; min-height: 280px !important; max-height: 620px !important; }
+  body.project-open #manual-studio .studio-inspector { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 9px !important; }
+  body.project-open #manual-studio .studio-inspector textarea { min-height: 105px !important; }
+  body.project-open #manual-studio .studio-inspector #studio-translation-text { min-height: 145px !important; }
+  body.project-open #manual-studio .typeset-drag-box,
+  body.project-open #manual-studio .studio-resize-handle { touch-action: none !important; }
+  body.project-open .pipeline-preview-grid,
+  body.project-open .ocr-preview-grid { grid-template-columns: minmax(0,1fr) !important; }
+  body.project-open .project-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  body.project-open .project-row-actions { display: flex; gap: 8px; }
+  body.project-open .project-row-actions button { flex: 1; }
+  body.project-open .project-dialog { width: calc(100vw - 16px); max-width: none; max-height: 92dvh; overflow: auto; }
+  body.project-open .project-dialog form { padding: 16px; }
+}
+@supports (padding: max(0px)) {
+  @media (max-width: 760px) {
+    body.project-open .main-content { padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+  }
+}
