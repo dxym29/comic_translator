@@ -275,6 +275,17 @@ def group_regions(payload: dict):
     return {"groups": groups, "count": len(groups)}
 
 
+# Serve the browser entry explicitly before the catch-all static mount.
+# StaticFiles(html=True) can otherwise return its JSON 404 on some proxy/root-path
+# combinations even when the UI directory is present.
+@app.get("/", include_in_schema=False)
+def web_index():
+    index_file = Path(__file__).resolve().parent.parent / "src" / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(status_code=503, detail="Web interface is missing: src/index.html")
+    return FileResponse(index_file, media_type="text/html")
+
+
 # Serve the same UI in a browser for secure remote access through Tailscale Serve.
 # The Electron desktop app continues loading src/index.html directly.
 app.mount("/", StaticFiles(directory=str(Path(__file__).resolve().parent.parent / "src"), html=True), name="web")
