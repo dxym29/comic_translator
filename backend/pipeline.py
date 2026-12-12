@@ -106,7 +106,7 @@ def _filter_to_speech_bubbles(regions: list[dict], image_path: str) -> tuple[lis
         "are visibly located INSIDE an actual speech balloon or thought balloon (including balloon shapes "
         "with tails). Keep only those. EXCLUDE all text outside balloons: sound effects and onomatopoeia "
         "such as BOOM/WHOOSH/ドン, impact lettering, floating decorative words, narration, rectangular "
-        "caption boxes, signs, labels, logos, watermarks, page numbers, and background text. Do not infer "
+        "caption boxes, signs, labels, logos, watermarks, page numbers, and background text. Exclude sound effects and onomatopoeia even if they overlap a balloon or appear visually inside one. Do not infer "
         "a balloon just because text is near a character or surrounded by whitespace. If uncertain, exclude it. "
         "Return ONLY JSON {keep_bubble_ids:[...]} using exact candidate ids; do not rewrite any text.\n"
         "OCR candidates:\n" + json.dumps(list(grouped.values()), ensure_ascii=False)
