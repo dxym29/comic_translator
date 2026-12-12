@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-const API = "http://127.0.0.1:43128";
+const API = "http://127.0.0.1:43129";
 
 async function request(path, options = {}) {
   const response = await fetch(API + path, {
