@@ -72,6 +72,7 @@ def _ensure_chapter_records(project_id: str) -> None:
 
 @router.get("/projects/{project_id}/chapters")
 def list_project_chapters(project_id: str):
+    _ensure_table()
     _project(project_id)
     _ensure_chapter_records(project_id)
     with connect() as db:
@@ -85,6 +86,7 @@ def list_project_chapters(project_id: str):
 
 @router.post("/projects/{project_id}/chapters", status_code=201)
 def create_project_chapter(project_id: str, payload: dict):
+    _ensure_table()
     _project(project_id)
     _ensure_chapter_records(project_id)
     title = str(payload.get("title", "")).strip()
