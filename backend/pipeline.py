@@ -58,7 +58,7 @@ def _ensure_chapter_records(project_id: str) -> None:
     with connect() as db:
         rows = db.execute(
             "SELECT DISTINCT chapter_id FROM stage_runs WHERE project_id=? AND chapter_id IS NOT NULL "
-            "AND chapter_id NOT LIKE '%::page-%' ORDER BY MIN(created_at)",
+            "AND chapter_id NOT LIKE '%::page-%' GROUP BY chapter_id ORDER BY MIN(created_at)",
             (project_id,)
         ).fetchall()
         for index, row in enumerate(rows, 1):
