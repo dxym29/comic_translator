@@ -697,8 +697,9 @@
         "/pipeline?chapter_id=" + encodeURIComponent(pageChapter(i)));
       const layout = (result.stages || []).find(item => item.name === "layout");
       const typeset = (result.stages || []).find(item => item.name === "typeset");
-      const path = layout?.output?.image_path || typeset?.output?.image_path || pages[i]?.image_path;
-      if (path) outputs.push({ index: i + 1, image_path: path, original: !layout?.output?.image_path && !typeset?.output?.image_path });
+      const path = layout?.output?.image_path || typeset?.output?.image_path;
+      // Export only completed translated/rendered pages; never include untouched originals.
+      if (path) outputs.push({ index: i + 1, image_path: path });
     }
     return {
       title: importRecord?.output?.title || window.__comicSelectedProject?.name || "Comic Chapter",
@@ -1101,7 +1102,7 @@
     let safeTitle = String(window.__comicSelectedProject?.name || "comic");
     for (const ch of ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]) safeTitle = safeTitle.split(ch).join("_");
     const safeChapter = String(chapter()).split("").map(ch => /[0-9A-Za-z_-]/.test(ch) ? ch : "_").join("");
-    const extension = ["epub", "pdf", "zip"].includes(format) ? format : "cbz";
+    const extension = format === "webp" ? "zip" : (["epub", "pdf", "zip"].includes(format) ? format : "cbz");
     try {
       if (window.comicTranslator.isWeb) {
         // Browser downloads are handled by the export link; the file is created
