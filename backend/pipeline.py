@@ -81,6 +81,45 @@ def _latest(project_id: str, chapter_id: str | None = None) -> list[dict]:
             for r in rows]
 
 
+def _filter_to_speech_bubbles(regions: list[dict], image_path: str) -> tuple[list[dict], int]:
+    """Keep OCR text only when vision confirms it is inside a speech/thought balloon."""
+    if not regions:
+        return [], 0
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise ValueError("Set GEMINI_API_KEY to identify speech-bubble text and exclude sound effects.")
+    grouped: dict[str, dict] = {}
+    for index, region in enumerate(regions):
+        bubble_id = str(region.get("bubble_id") or f"region-{index + 1}")
+        if bubble_id not in grouped:
+            grouped[bubble_id] = {"id": bubble_id, "text": str(region.get("text", "")).strip(),
+                                  "region_indices": [index]}
+        else:
+            grouped[bubble_id]["text"] += "\\n" + str(region.get("text", "")).strip()
+            grouped[bubble_id]["region_indices"].append(index)
+    prompt = (
+        "Inspect this comic page image together with the OCR candidates. Decide which candidate groups "
+        "are visibly located INSIDE an actual speech balloon or thought balloon (including balloon shapes "
+        "with tails). Keep only those. EXCLUDE all text outside balloons: sound effects and onomatopoeia "
+        "such as BOOM/WHOOSH/ドン, impact lettering, floating decorative words, narration, rectangular "
+        "caption boxes, signs, labels, logos, watermarks, page numbers, and background text. Do not infer "
+        "a balloon just because text is near a character or surrounded by whitespace. If uncertain, exclude it. "
+        "Return ONLY JSON {keep_bubble_ids:[...]} using exact candidate ids; do not rewrite any text.\n"
+        "OCR candidates:\n" + json.dumps(list(grouped.values()), ensure_ascii=False)
+    )
+    result, _, _ = _gemini_call(key, [{"text": prompt}] + _image_part(image_path), 0.0)
+    keep_ids = result.get("keep_bubble_ids", [])
+    if not isinstance(keep_ids, list):
+        raise RuntimeError("Speech-bubble visual filter returned an invalid result.")
+    keep = {str(value) for value in keep_ids}
+    filtered = [dict(region) for region in regions
+                if str(region.get("bubble_id", "")) in keep]
+    for index, region in enumerate(filtered):
+        region["index"] = index
+        region["kind"] = "dialogue"
+    return filtered, len(regions) - len(filtered)
+
+
 def _ocr_extract(data: dict, project: dict) -> dict:
     image_path = Path(str(data.get("image_path", ""))).expanduser()
     if not image_path.is_file():
@@ -94,7 +133,8 @@ def _ocr_extract(data: dict, project: dict) -> dict:
         raise ValueError("Could not read the image for OCR.")
     from .ocr import model_label, recognize_image
     language = data.get("language") or project.get("source_language") or "English"
-    regions = recognize_image(image, language=language)
+    detected_regions = recognize_image(image, language=language)
+    regions, excluded_count = _filter_to_speech_bubbles(detected_regions, str(image_path))
     return {
         "model": model_label(language),
         "image_path": str(image_path),
@@ -102,7 +142,8 @@ def _ocr_extract(data: dict, project: dict) -> dict:
         "height": int(image.shape[0]),
         "regions": regions,
         "count": len(regions),
-        "note": "PP-OCR text-line boxes; review and edit before removing text."
+        "excluded_non_bubble_count": excluded_count,
+        "note": "Only visually confirmed speech/thought-balloon text is retained; outside text and sound effects are excluded."
     }
 
 def _ensure_glossary_table() -> None:
@@ -373,7 +414,12 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     source = project["source_language"]
     target = project["target_language"]
     project_id = project["id"]
-    # Translation receives OCR text only; page images are reserved for import-time story analysis.
+    # The original page image is part of translation context for speaker identity,
+    # character gender, relationships, and pronoun choice.
+    image_path = str(data.get("image_path", "")).strip()
+    image_parts = _image_part(image_path) if image_path else []
+    if not image_parts:
+        raise ValueError("translate stage requires the original page image so visual dialogue context can be used.")
     existing_glossary = _load_glossary(project_id)
     story_profile = _load_story_profile(project_id)
 
@@ -390,7 +436,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "\nChapter dialogue:\n" + json.dumps(items, ensure_ascii=False)
     )
     glossary_result, glossary_model, glossary_fallback = _gemini_call(
-        key, [{"text": glossary_prompt}], 0.1)
+        key, [{"text": glossary_prompt}] + image_parts, 0.1)
     discovered = glossary_result.get("entries", [])
     if not isinstance(discovered, list):
         discovered = []
@@ -401,7 +447,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     translate_prompt = (
         "Localize this comic from " + source + " to " + target + ". Each input region is one complete speech balloon or narration block. "
         "Return ONLY JSON {translations:[{id,text,kind}], tone_summary:string}. Preserve every id exactly. "
-        "Use ONLY OCR source text and the saved book story profile; no page image is provided. "
+        "Use the OCR source text, the saved book story profile, AND the supplied original page image. Use visual evidence to identify who is speaking, character appearance and gender presentation, speaker/listener relationships, emotions, and the correct Myanmar pronouns. Never guess when the image is ambiguous; use neutral/natural phrasing. "
         "Classify each region as dialogue, narration, thought, caption or sound_effect and return that value in kind. "
         "DIALOGUE MUST SOUND LIKE REAL SPOKEN MYANMAR, not a written essay, textbook, formal report or literal English translation. "
         "Use natural conversational word order and particles that fit the speaker and relationship. "
@@ -421,7 +467,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         "\nSOURCE BALLOONS:\n" + json.dumps(items, ensure_ascii=False)
     )
     translated_result, model, fallback_used = _gemini_call(
-        key, [{"text": translate_prompt}], 0.25)
+        key, [{"text": translate_prompt}] + image_parts, 0.25)
     translations = translated_result.get("translations", [])
     if not isinstance(translations, list):
         translations = []
@@ -460,7 +506,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
             "\nSOURCE BALLOONS:\n" + json.dumps(items, ensure_ascii=False)
         )
         retry_result, retry_model, retry_fallback = _gemini_call(
-            key, [{"text": neutral_prompt}], 0.15)
+            key, [{"text": neutral_prompt}] + image_parts, 0.15)
         retry_translations = retry_result.get("translations", [])
         if isinstance(retry_translations, list):
             translations = retry_translations
@@ -495,7 +541,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
         )
         try:
             edited, editor_model, editor_fallback_used = _gemini_call(
-                key, [{"text": editor_prompt}], 0.15)
+                key, [{"text": editor_prompt}] + image_parts, 0.15)
             polished = edited.get("translations", [])
             if isinstance(polished, list):
                 if {str(x.get("id", "")) for x in polished} == {str(x.get("id", "")) for x in translations}:
