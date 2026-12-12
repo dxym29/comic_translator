@@ -57,7 +57,8 @@ ipcMain.handle("comic:choose-export-path", async (event, options = {}) => {
     cbz: [{ name: "Comic Book ZIP", extensions: ["cbz"] }],
     zip: [{ name: "ZIP archive", extensions: ["zip"] }],
     epub: [{ name: "EPUB", extensions: ["epub"] }],
-    pdf: [{ name: "PDF", extensions: ["pdf"] }]
+    pdf: [{ name: "PDF", extensions: ["pdf"] }],
+    webp: [{ name: "WEBP images in ZIP archive", extensions: ["zip"] }]
   };
   const format = String(options.format || "cbz").toLowerCase();
   const result = await dialog.showSaveDialog(owner, {
