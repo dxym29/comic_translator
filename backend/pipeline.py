@@ -93,7 +93,11 @@ def _filter_to_speech_bubbles(regions: list[dict], image_path: str) -> tuple[lis
         bubble_id = str(region.get("bubble_id") or f"region-{index + 1}")
         if bubble_id not in grouped:
             grouped[bubble_id] = {"id": bubble_id, "text": str(region.get("text", "")).strip(),
-                                  "region_indices": [index]}
+                                  "region_indices": [index],
+                                  "box": {"x": int(region.get("bubble_x", region.get("x", 0))),
+                                          "y": int(region.get("bubble_y", region.get("y", 0))),
+                                          "width": int(region.get("bubble_width", region.get("width", 0))),
+                                          "height": int(region.get("bubble_height", region.get("height", 0)))}}
         else:
             grouped[bubble_id]["text"] += "\\n" + str(region.get("text", "")).strip()
             grouped[bubble_id]["region_indices"].append(index)
@@ -425,7 +429,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
 
     # Build/update the project glossary from OCR dialogue only.
     glossary_prompt = (
-        "You are a comic localization terminology editor. Analyze only the OCR source dialogue; no comic image is provided. "
+        "You are a comic localization terminology editor. Analyze the OCR source dialogue in the supplied comic page image. "
         "Identify proper names and recurring named entities only: people, places, clans, organizations, titles "
         "when used as names, and named techniques/items. Do not add ordinary nouns or pronouns. "
         "For each entity return source (exact source spelling), target (natural consistent Myanmar-script rendering), "
@@ -443,12 +447,12 @@ def _gemini_translate(data: dict, project: dict) -> dict:
     glossary = _save_glossary(project_id, discovered)
     glossary_text = json.dumps(glossary, ensure_ascii=False)
 
-    # First pass: text-only name-locked translation guided by the saved story profile.
+    # First pass: image-aware, name-locked translation guided by the saved story profile.
     translate_prompt = (
-        "Localize this comic from " + source + " to " + target + ". Each input region is one complete speech balloon or narration block. "
+        "Localize the speech/thought-balloon dialogue in this comic from " + source + " to " + target + ". Each input region is one complete balloon. "
         "Return ONLY JSON {translations:[{id,text,kind}], tone_summary:string}. Preserve every id exactly. "
         "Use the OCR source text, the saved book story profile, AND the supplied original page image. Use visual evidence to identify who is speaking, character appearance and gender presentation, speaker/listener relationships, emotions, and the correct Myanmar pronouns. Never guess when the image is ambiguous; use neutral/natural phrasing. "
-        "Classify each region as dialogue, narration, thought, caption or sound_effect and return that value in kind. "
+        "Treat every supplied region as dialogue or thought from inside a balloon; do not invent narration, captions, or sound effects. Return kind as dialogue or thought. "
         "DIALOGUE MUST SOUND LIKE REAL SPOKEN MYANMAR, not a written essay, textbook, formal report or literal English translation. "
         "Use natural conversational word order and particles that fit the speaker and relationship. "
         "For dialogue, NEVER use 'သည်' or '၏' as sentence-final endings. Prefer natural spoken endings such as "
