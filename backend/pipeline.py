@@ -52,6 +52,70 @@ def _project(project_id: str) -> dict:
     return dict(row)
 
 
+def _ensure_chapter_records(project_id: str) -> None:
+    """Backfill chapter records for projects created before chapter management existed."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with connect() as db:
+        rows = db.execute(
+            "SELECT DISTINCT chapter_id FROM stage_runs WHERE project_id=? AND chapter_id IS NOT NULL "
+            "AND chapter_id NOT LIKE '%::page-%' ORDER BY MIN(created_at)",
+            (project_id,)
+        ).fetchall()
+        for index, row in enumerate(rows, 1):
+            chapter_id = str(row["chapter_id"])
+            db.execute(
+                "INSERT OR IGNORE INTO chapters(id,project_id,chapter_number,title,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (chapter_id, project_id, str(index), chapter_id, now, now)
+            )
+
+
+@router.get("/projects/{project_id}/chapters")
+def list_project_chapters(project_id: str):
+    _project(project_id)
+    _ensure_chapter_records(project_id)
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id,chapter_number,title,status FROM chapters WHERE project_id=? "
+            "ORDER BY CAST(chapter_number AS INTEGER), created_at",
+            (project_id,)
+        ).fetchall()
+    return {"chapters": [dict(row) for row in rows]}
+
+
+@router.post("/projects/{project_id}/chapters", status_code=201)
+def create_project_chapter(project_id: str, payload: dict):
+    _project(project_id)
+    _ensure_chapter_records(project_id)
+    title = str(payload.get("title", "")).strip()
+    if not title or len(title) > 160:
+        raise HTTPException(422, "Chapter အမည်ကို စာလုံး ၁၆၀ အတွင်း ထည့်ပါ။")
+    chapter_id = str(uuid.uuid4())
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with connect() as db:
+        number = db.execute(
+            "SELECT COUNT(*) AS total FROM chapters WHERE project_id=?", (project_id,)
+        ).fetchone()["total"] + 1
+        db.execute(
+            "INSERT INTO chapters(id,project_id,chapter_number,title,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (chapter_id, project_id, str(number), title, now, now)
+        )
+    return {"chapter": {"id": chapter_id, "chapter_number": str(number), "title": title, "status": "pending"}}
+
+
+def _require_chapter(project_id: str, chapter_id: str | None) -> str:
+    if not chapter_id:
+        raise HTTPException(400, "အရင်ဆုံး Chapter တစ်ခုဖန်တီးပြီး ရွေးချယ်ပါ။")
+    with connect() as db:
+        row = db.execute(
+            "SELECT id FROM chapters WHERE id=? AND project_id=?", (chapter_id, project_id)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "ရွေးထားသော Chapter မတွေ့ပါ။")
+    return str(row["id"])
+
+
 def _save(project_id: str, chapter_id: str | None, stage: str, status: str,
           input_data: dict, output_data: dict, manual: bool = False, error: str = "") -> dict:
     now = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()) + f".{time.time_ns() % 1_000_000_000:09d}Z"
@@ -677,6 +741,7 @@ def analyze_book(project_id: str, chapter_id: str | None = None):
 async def import_epub(project_id: str, file: UploadFile = File(...), chapter_id: str | None = None):
     _ensure_table()
     project = _project(project_id)
+    chapter_id = _require_chapter(project_id, chapter_id)
     filename = file.filename or "manga.epub"
     if Path(filename).suffix.lower() != ".epub":
         raise HTTPException(415, "Please choose an .epub file.")
@@ -704,6 +769,7 @@ async def import_epub(project_id: str, file: UploadFile = File(...), chapter_id:
 async def import_zip(project_id: str, file: UploadFile = File(...), chapter_id: str | None = None):
     _ensure_table()
     project = _project(project_id)
+    chapter_id = _require_chapter(project_id, chapter_id)
     filename = file.filename or "comic.zip"
     if Path(filename).suffix.lower() not in {".zip", ".cbz"}:
         raise HTTPException(415, "Please choose a .cbz or .zip file.")
@@ -734,6 +800,7 @@ async def import_manual_images(
 ):
     _ensure_table()
     project = _project(project_id)
+    chapter_id = _require_chapter(project_id, chapter_id)
     try:
         entries = []
         total = 0
@@ -745,15 +812,6 @@ async def import_manual_images(
             entries.append((upload.filename or "page.png", raw))
         from .file_import import import_images
         output = import_images(entries, Path(project["storage_path"]))
-        previous = next((item for item in reversed(_latest(project_id, chapter_id))
-                         if item["stage"] == "import"), None)
-        previous_output = previous["output"] if previous else {}
-        if previous_output.get("source_type") == "images":
-            combined = list(previous_output.get("pages", [])) + list(output.get("pages", []))
-            for index, page in enumerate(combined, 1):
-                page["index"] = index
-            output["pages"] = combined
-            output["count"] = len(combined)
         saved = _save(project_id, chapter_id, "import", "completed",
                       {"source_type": "images", "file_count": len(output["pages"])}, output)
         return {"run": saved, "import": output}
