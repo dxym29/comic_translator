@@ -106,7 +106,7 @@ def _filter_to_reader_text(regions: list[dict], image_path: str) -> tuple[list[d
         "The goal is to extract ALL text intended for the reader to read and understand, not just speech balloons. "
         "KEEP: every readable text inside speech balloons and thought balloons; narration; internal monologue; "
         "rectangular narration/caption boxes; chapter/story text; and readable English (or other story-language) "
-        "text presented in a distinct reader-facing box or panel. This INCLUDES a system/status window when it is "
+        "text presented in a distinct reader-facing box or panel, plus any other legible English story/message text outside a balloon even when it has no surrounding box. Keep such English when it communicates story information to the reader; do not keep it when it is merely decorative lettering or a sound effect. This INCLUDES a system/status window when it is "
         "visually presented as a separate message box/panel for the reader, even if it contains game-like stats. "
         "EXCLUDE ONLY lettering that is part of the illustration/artwork itself rather than a reader-facing text "
         "element: decorative sound effects/onomatopoeia drawn directly into the art (including Korean/Chinese/Japanese "
