@@ -21,9 +21,10 @@
   let selectedExportPath = "";
   let selectedExportFormat = "";
   const chapter = () => $("pipeline-chapter").value.trim();
+  let activeChapterId = "";
   const projectId = () => window.__comicSelectedProjectId;
   const api = window.comicTranslator.apiBaseUrl;
-  const pageChapter = index => chapter() + "::page-" + String(index + 1).padStart(5, "0");
+  const pageChapter = index => activeChapterId + "::page-" + String(index + 1).padStart(5, "0");
   const historyKey = index => String(projectId()) + "::" + pageChapter(index);
   const page = () => pages[pageIndex] || null;
   const statusNames = { pending: "မစရသေး", completed: "ပြီးပါပြီ", reviewed: "ပြင်ဆင်ပြီး", failed: "အမှားရှိ" };
@@ -75,6 +76,7 @@
       method: "POST", body: JSON.stringify({ title })
     });
     await loadChapters(result.chapter.id);
+    activeChapterId = chapter();
     pageIndex = 0;
     history = {}; pages = []; importRecord = null;
     await loadImport();
@@ -828,6 +830,7 @@
       pageIndex = 0;
     }
     const chapterList = await loadChapters();
+    activeChapterId = chapter();
     if (!chapterList.length) {
       pages = []; importRecord = null; history = {};
       updatePageNavigation();
@@ -1077,6 +1080,7 @@
     // Keep unsaved drafts in memory, scoped by chapter/page; never write to DB here.
     rememberStageDraft(current);
     pageHistories.set(historyKey(pageIndex), { ...history });
+    activeChapterId = chapter();
     pageIndex = 0; history = {}; pages = []; importRecord = null;
     await loadImport();
     if (page()) await loadPageHistory();
@@ -1219,7 +1223,7 @@
       bitmap.close();
       const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
       if (!webpBlob) throw new Error("ဒီ Browser မှာ WEBP ပြောင်းလို့မရပါ။");
-      const baseName = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\\.[^.]+$/, "");
+      const baseName = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\.[^.]+$/, "");
       const objectUrl = URL.createObjectURL(webpBlob);
       const link = document.createElement("a");
       link.href = objectUrl; link.download = baseName + ".webp"; link.click();
