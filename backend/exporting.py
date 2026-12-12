@@ -37,8 +37,8 @@ def export_chapter(
         finally:
             for image in images:
                 image.close()
-    if requested not in {"zip", "cbz"}:
-        raise ValueError("Export format must be EPUB, CBZ, ZIP or PDF.")
+    if requested not in {"zip", "cbz", "webp"}:
+        raise ValueError("Export format must be EPUB, CBZ, ZIP, PDF or WEBP.")
     files = []
     for page in pages:
         candidate = Path(str(page.get("image_path", ""))).expanduser()
@@ -51,6 +51,17 @@ def export_chapter(
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for number, path in files:
-            archive.write(path, f"{number:04d}{path.suffix.lower() or '.png'}")
-    return {"file_path": str(destination), "format": "CBZ" if requested == "cbz" else "ZIP",
+            if requested == "webp":
+                from io import BytesIO
+                from PIL import Image
+                with Image.open(path) as source:
+                    converted = source.convert("RGB") if source.mode not in {"RGB", "RGBA"} else source.copy()
+                    buffer = BytesIO()
+                    converted.save(buffer, format="WEBP", quality=90, method=4)
+                    archive.writestr(f"{number:04d}.webp", buffer.getvalue())
+                    converted.close()
+            else:
+                archive.write(path, f"{number:04d}{path.suffix.lower() or '.png'}")
+    label = "WEBP (ZIP)" if requested == "webp" else ("CBZ" if requested == "cbz" else "ZIP")
+    return {"file_path": str(destination), "format": label,
             "page_count": len(files), "title": title}
