@@ -713,9 +713,9 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
     if stage == "export":
         from .exporting import export_chapter
         output_format = str(data.get("format", "zip")).lower()
-        if output_format not in {"epub", "zip", "cbz", "pdf"}:
-            raise ValueError("Export format must be EPUB, CBZ, ZIP or PDF.")
-        extension = {"epub": ".epub", "zip": ".zip", "cbz": ".cbz", "pdf": ".pdf"}[output_format]
+        if output_format not in {"epub", "zip", "cbz", "pdf", "webp"}:
+            raise ValueError("Export format must be EPUB, CBZ, ZIP, PDF or WEBP.")
+        extension = {"epub": ".epub", "zip": ".zip", "cbz": ".cbz", "pdf": ".pdf", "webp": ".zip"}[output_format]
         output_path = str(data.get("output_path") or (
             get_data_dir() / "projects" / project["id"] / "exports" /
             ("chapter-" + re.sub(r"[^0-9A-Za-z_-]", "_", str(data.get("chapter_number", "1"))) + extension)
