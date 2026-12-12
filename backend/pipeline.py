@@ -81,13 +81,13 @@ def _latest(project_id: str, chapter_id: str | None = None) -> list[dict]:
             for r in rows]
 
 
-def _filter_to_speech_bubbles(regions: list[dict], image_path: str) -> tuple[list[dict], int]:
-    """Keep OCR text only when vision confirms it is inside a speech/thought balloon."""
+def _filter_to_reader_text(regions: list[dict], image_path: str) -> tuple[list[dict], int]:
+    """Keep reader-facing comic text; exclude lettering that is part of the artwork itself."""
     if not regions:
         return [], 0
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
-        raise ValueError("Set GEMINI_API_KEY to identify speech-bubble text and exclude sound effects.")
+        raise ValueError("Set GEMINI_API_KEY to distinguish reader-facing text from artwork lettering.")
     grouped: dict[str, dict] = {}
     for index, region in enumerate(regions):
         bubble_id = str(region.get("bubble_id") or f"region-{index + 1}")
@@ -102,25 +102,37 @@ def _filter_to_speech_bubbles(regions: list[dict], image_path: str) -> tuple[lis
             grouped[bubble_id]["text"] += "\\n" + str(region.get("text", "")).strip()
             grouped[bubble_id]["region_indices"].append(index)
     prompt = (
-        "Inspect this comic page image together with the OCR candidates. Decide which candidate groups "
-        "are visibly located INSIDE an actual speech balloon or thought balloon (including balloon shapes "
-        "with tails). Keep only those. EXCLUDE all text outside balloons: sound effects and onomatopoeia "
-        "such as BOOM/WHOOSH/ドン, impact lettering, floating decorative words, narration, rectangular "
-        "caption boxes, signs, labels, logos, watermarks, page numbers, and background text. Exclude sound effects and onomatopoeia even if they overlap a balloon or appear visually inside one. Do not infer "
-        "a balloon just because text is near a character or surrounded by whitespace. If uncertain, exclude it. "
-        "Return ONLY JSON {keep_bubble_ids:[...]} using exact candidate ids; do not rewrite any text.\n"
-        "OCR candidates:\n" + json.dumps(list(grouped.values()), ensure_ascii=False)
+        "Inspect the supplied comic page image and every OCR candidate group with its bounding box. "
+        "The goal is to extract ALL text intended for the reader to read and understand, not just speech balloons. "
+        "KEEP: every readable text inside speech balloons and thought balloons; narration; internal monologue; "
+        "rectangular narration/caption boxes; chapter/story text; and readable English (or other story-language) "
+        "text presented in a distinct reader-facing box or panel. This INCLUDES a system/status window when it is "
+        "visually presented as a separate message box/panel for the reader, even if it contains game-like stats. "
+        "EXCLUDE ONLY lettering that is part of the illustration/artwork itself rather than a reader-facing text "
+        "element: decorative sound effects/onomatopoeia drawn directly into the art (including Korean/Chinese/Japanese "
+        "SFX), impact marks/letters, decorative floating words, logos, watermarks, page numbers, signatures, "
+        "background signs or environmental lettering, and status/UI graphics or labels baked directly into the "
+        "artwork as part of the scene design rather than placed in a distinct reader-facing message box. "
+        "IMPORTANT distinction: a colorful status window integrated into the illustration as an artwork element "
+        "is excluded; a separate framed status/message box deliberately laid out for the reader is included. "
+        "Do NOT exclude narration or caption boxes merely because they are outside speech balloons. "
+        "Do NOT exclude English story text merely because it is outside a speech balloon. "
+        "Do NOT decide based on language alone. Use visual layout, borders, typography, and story presentation. "
+        "If uncertain whether a candidate is decorative artwork lettering or reader-facing story text, prefer KEEP "
+        "when it is in a clear text box/panel; prefer EXCLUDE only when it is clearly integrated decorative artwork. "
+        "Return ONLY JSON {keep_bubble_ids:[...]} using exact candidate ids; do not rewrite or translate any text.\\n"
+        "OCR candidates with coordinates:\\n" + json.dumps(list(grouped.values()), ensure_ascii=False)
     )
     result, _, _ = _gemini_call(key, [{"text": prompt}] + _image_part(image_path), 0.0)
     keep_ids = result.get("keep_bubble_ids", [])
     if not isinstance(keep_ids, list):
-        raise RuntimeError("Speech-bubble visual filter returned an invalid result.")
+        raise RuntimeError("Reader-facing text visual filter returned an invalid result.")
     keep = {str(value) for value in keep_ids}
     filtered = [dict(region) for region in regions
                 if str(region.get("bubble_id", "")) in keep]
     for index, region in enumerate(filtered):
         region["index"] = index
-        region["kind"] = "dialogue"
+        region["kind"] = "speech"
     return filtered, len(regions) - len(filtered)
 
 
@@ -138,7 +150,7 @@ def _ocr_extract(data: dict, project: dict) -> dict:
     from .ocr import model_label, recognize_image
     language = data.get("language") or project.get("source_language") or "English"
     detected_regions = recognize_image(image, language=language)
-    regions, excluded_count = _filter_to_speech_bubbles(detected_regions, str(image_path))
+    regions, excluded_count = _filter_to_reader_text(detected_regions, str(image_path))
     return {
         "model": model_label(language),
         "image_path": str(image_path),
@@ -147,7 +159,7 @@ def _ocr_extract(data: dict, project: dict) -> dict:
         "regions": regions,
         "count": len(regions),
         "excluded_non_bubble_count": excluded_count,
-        "note": "Only visually confirmed speech/thought-balloon text is retained; outside text and sound effects are excluded."
+        "note": "Reader-facing dialogue, narration, captions and separate text panels are retained; decorative artwork lettering and embedded sound effects are excluded."
     }
 
 def _ensure_glossary_table() -> None:
@@ -429,7 +441,7 @@ def _gemini_translate(data: dict, project: dict) -> dict:
 
     # Build/update the project glossary from OCR dialogue only.
     glossary_prompt = (
-        "You are a comic localization terminology editor. Analyze the OCR source dialogue in the supplied comic page image. "
+        "You are a comic localization terminology editor. Analyze all retained reader-facing comic text in the supplied page image, including dialogue, narration and captions. "
         "Identify proper names and recurring named entities only: people, places, clans, organizations, titles "
         "when used as names, and named techniques/items. Do not add ordinary nouns or pronouns. "
         "For each entity return source (exact source spelling), target (natural consistent Myanmar-script rendering), "
@@ -449,10 +461,10 @@ def _gemini_translate(data: dict, project: dict) -> dict:
 
     # First pass: image-aware, name-locked translation guided by the saved story profile.
     translate_prompt = (
-        "Localize the speech/thought-balloon dialogue in this comic from " + source + " to " + target + ". Each input region is one complete balloon. "
+        "Translate all supplied reader-facing comic text from " + source + " to " + target + ". Inputs may be speech/thought balloons, narration, captions, or separate reader-facing system/status message boxes. "
         "Return ONLY JSON {translations:[{id,text,kind}], tone_summary:string}. Preserve every id exactly. "
         "Use the OCR source text, the saved book story profile, AND the supplied original page image. Use visual evidence to identify who is speaking, character appearance and gender presentation, speaker/listener relationships, emotions, and the correct Myanmar pronouns. Never guess when the image is ambiguous; use neutral/natural phrasing. "
-        "Treat every supplied region as dialogue or thought from inside a balloon; do not invent narration, captions, or sound effects. Return kind as dialogue or thought. "
+        "Preserve each region type based on the image: dialogue, thought, narration, or caption/system-message text. Do not add decorative sound effects or artwork lettering that was not supplied as an OCR region. "
         "DIALOGUE MUST SOUND LIKE REAL SPOKEN MYANMAR, not a written essay, textbook, formal report or literal English translation. "
         "Use natural conversational word order and particles that fit the speaker and relationship. "
         "For dialogue, NEVER use 'သည်' or '၏' as sentence-final endings. Prefer natural spoken endings such as "
