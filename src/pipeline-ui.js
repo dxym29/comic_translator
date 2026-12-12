@@ -76,7 +76,7 @@
     });
     await loadChapters(result.chapter.id);
     pageIndex = 0;
-    pageHistories.clear(); stageDrafts.clear(); history = {}; pages = []; importRecord = null;
+    history = {}; pages = []; importRecord = null;
     await loadImport();
     updatePageNavigation();
     return result.chapter;
@@ -810,7 +810,7 @@
     $("pipeline-auto").disabled = running || !pages.length;
     $("pipeline-run").disabled = running || !page();
     $("pipeline-save").disabled = running || !page();
-    $("pipeline-save-page").disabled = running || !page() || !(history.typeset?.output?.image_path || history.layout?.output?.image_path);
+    $("pipeline-save-page").disabled = running || !page();
     $("pipeline-next").disabled = running || !page() || current === "layout";
   }
   let loadedProjectId = "";
@@ -1074,11 +1074,14 @@
 
   $("pipeline-chapter").addEventListener("change", async () => {
     if (running || !chapter()) return;
-    pageIndex = 0; pageHistories.clear(); stageDrafts.clear(); history = {}; pages = []; importRecord = null;
+    // Keep unsaved drafts in memory, scoped by chapter/page; never write to DB here.
+    rememberStageDraft(current);
+    pageHistories.set(historyKey(pageIndex), { ...history });
+    pageIndex = 0; history = {}; pages = []; importRecord = null;
     await loadImport();
     if (page()) await loadPageHistory();
-    current = "extract_translate"; showCurrent(); updatePageNavigation();
-    message("ရွေးထားသော Chapter ကို ဖွင့်ပြီးပါပြီ။");
+    showCurrent(); updatePageNavigation();
+    message("ရွေးထားသော Chapter ကို ဖွင့်ပြီးပါပြီ။ မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို မှတ်ထားသည်။");
   });
   $("add-chapter").addEventListener("click", async () => {
     const title = window.prompt("Chapter အမည်ထည့်ပါ။", "Chapter " + ( $("pipeline-chapter").options.length + 1));
@@ -1179,40 +1182,52 @@
     const button = $("pipeline-save-page");
     try {
       button.disabled = true;
-      // Render the latest mouse-adjusted positions and text before downloading.
+      // Render only when there is editable translated/layout data. Otherwise export the untouched original.
       let path = history.layout?.output?.image_path || history.typeset?.output?.image_path || "";
-      if (current === "layout") {
-        const latestInput = parseEditor("pipeline-input");
-        const rendered = await runStage("layout", { input: latestInput });
+      const layoutDraft = current === "layout" ? parseEditor("pipeline-input") : stageDrafts.get(draftKey("layout"))?.input;
+      const pairDraft = current === "extract_translate" ? parseEditor("pipeline-input") : stageDrafts.get(draftKey("extract_translate"))?.input;
+      if (current === "layout" && Array.isArray(layoutDraft?.regions) && layoutDraft.regions.length) {
+        const rendered = await runStage("layout", { input: layoutDraft });
         path = rendered.image_path || path;
-      } else if (current === "typeset") {
-        const latestInput = parseEditor("pipeline-input");
-        const rendered = await runStage("typeset", { input: latestInput });
+      } else if (Array.isArray(pairDraft?.regions) && pairDraft.regions.length &&
+                 (current === "extract_translate" || !path)) {
+        const typesetInput = {
+          ...(history.typeset?.input || defaultInput("typeset")),
+          image_path: history.remove?.output?.image_path || history.extract?.output?.image_path ||
+            pairDraft.image_path || page()?.image_path || "",
+          regions: pairDraft.regions.map(r => ({ ...r }))
+        };
+        const rendered = await runStage("typeset", { input: typesetInput });
         path = rendered.image_path || path;
-      } else {
-        const pairDraft=current==="extract_translate"?parseEditor("pipeline-input"):(stageDrafts.get(draftKey("extract_translate"))?.input||null);
-        if(pairDraft?.regions && history.typeset?.output?.image_path){
-          const typesetInput={...(history.typeset.input||defaultInput("typeset")),image_path:history.remove?.output?.image_path||history.extract?.output?.image_path||pairDraft.image_path,regions:pairDraft.regions.map(r=>({...r}))};
-          const rendered=await runStage("typeset",{input:typesetInput});
-          path=rendered.image_path||path;
-        }
       }
-      if (!path) throw new Error("ဒီစာမျက်နှာမှာ Typeset Output မရှိသေးပါ။ အရင် Typeset Run လုပ်ပါ။");
+      // No render result means no edits/typeset yet: use the imported source image.
+      path = path || page()?.image_path || "";
+      if (!path) throw new Error("မူရင်းပုံဖိုင် မတွေ့ပါ။");
       const url = api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
         "/page-file?path=" + encodeURIComponent(path);
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || "PNG သိမ်းမရပါ။");
+        throw new Error(body.detail || "ပုံဖိုင် ဖတ်မရပါ။");
       }
-      const blob = await response.blob();
-      const name = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\\.[^.]+$/, "") + "-mm.png";
-      const objectUrl = URL.createObjectURL(blob);
+      const sourceBlob = await response.blob();
+      const bitmap = await createImageBitmap(sourceBlob);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
+      if (!webpBlob) throw new Error("ဒီ Browser မှာ WEBP ပြောင်းလို့မရပါ။");
+      const baseName = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\\.[^.]+$/, "");
+      const objectUrl = URL.createObjectURL(webpBlob);
       const link = document.createElement("a");
-      link.href = objectUrl; link.download = name; link.click();
+      link.href = objectUrl; link.download = baseName + ".webp"; link.click();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-      message("နောက်ဆုံးပြင်ဆင်ထားတဲ့ ဒီစာမျက်နှာ PNG ကို သိမ်းပြီးပါပြီ။");
-    } catch (error) { message("PNG သိမ်းမရပါ — " + error.message, true); }
+      message(path === page()?.image_path
+        ? "မူရင်းပုံကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။"
+        : "ပြင်ဆင်ထားတဲ့ ဒီစာမျက်နှာကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။");
+    } catch (error) { message("WEBP Export မအောင်မြင်ပါ — " + error.message, true); }
     finally { updatePageNavigation(); }
   });
   $("pipeline-next").addEventListener("click", () => {
@@ -1355,7 +1370,7 @@
     studioSelect(id);
     renderDraggableBubbles();
   });
-  $("pipeline-chapter").addEventListener("change", () => reload().catch(error => message(error.message, true)));
+  // Chapter changes are handled by the draft-preserving handler above.
   window.comicPipeline = { reload, selectStage, changePage };
   loadSystemFonts();
   renderStages();
