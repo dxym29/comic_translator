@@ -5,6 +5,6 @@ if __name__ == "__main__":
     uvicorn.run(
         "backend.main:app",
         host=os.getenv("COMIC_TRANSLATOR_HOST", "127.0.0.1"),
-        port=int(os.getenv("COMIC_TRANSLATOR_PORT", "43128")),
+        port=int(os.getenv("COMIC_TRANSLATOR_PORT", "43129")),
         log_level="info",
     )
