@@ -19,7 +19,7 @@ function startBackend() {
   }
   backendProcess = spawn(python, ["-m", "backend"], {
     cwd: root,
-    env: { ...process.env, COMIC_TRANSLATOR_HOST: "127.0.0.1", COMIC_TRANSLATOR_PORT: "43128" },
+    env: { ...process.env, COMIC_TRANSLATOR_HOST: "127.0.0.1", COMIC_TRANSLATOR_PORT: "43129" },
     stdio: "inherit",
     windowsHide: true
   });
