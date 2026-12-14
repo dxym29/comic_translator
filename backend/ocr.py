@@ -200,16 +200,21 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
         if root_left != root_right:
             parent[root_right] = root_left
 
-    # Detect the enclosing balloon for each OCR line before clustering. OCR line
-    # boxes can have very different widths, so overlap-only grouping splits
-    # centered dialogue into several independent translated regions.
-    line_bubbles = [
-        _speech_bubble_bounds(image, (r["x"], r["y"], r["width"], r["height"]))
-        for r in regions
-    ]
+    # OCR line boxes can have very different widths. Lazily inspect the
+    # enclosing balloon only when the cheaper text-column rule cannot group
+    # a nearby pair, avoiding repeated full-image contour scans for every line.
+    line_bubbles: dict[int, tuple[int, int, int, int] | None] = {}
+
+    def line_bubble(index: int):
+        if index not in line_bubbles:
+            r = regions[index]
+            line_bubbles[index] = _speech_bubble_bounds(
+                image, (r["x"], r["y"], r["width"], r["height"])
+            )
+        return line_bubbles[index]
 
     def same_detected_bubble(left: int, right: int) -> bool:
-        a_box, b_box = line_bubbles[left], line_bubbles[right]
+        a_box, b_box = line_bubble(left), line_bubble(right)
         if not a_box or not b_box:
             return False
         ax, ay, aw, ah = a_box
@@ -244,11 +249,10 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
             bcx = (bx1 + bx2) / 2
             narrower_width = min(a["width"], b["width"])
             center_limit = max(14, int(narrower_width * 0.24))
-            # Merge when the enclosing contour confirms a shared balloon, even
-            # if short and long centered lines do not horizontally overlap.
-            same_bubble = same_detected_bubble(left, right)
+            # Merge centered lines cheaply; otherwise use the detected balloon
+            # contour to catch short/long lines that do not horizontally overlap.
             same_text_column = overlap_ratio >= 0.18 and abs(acx - bcx) <= center_limit
-            if same_bubble or same_text_column:
+            if same_text_column or same_detected_bubble(left, right):
                 union(left, right)
 
     clusters: dict[int, list[int]] = {}
