@@ -70,6 +70,35 @@ def initialize_text_renderer():
     return app
 
 
+def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF):
+    """Build the exact wrapped layout that will be painted, using Qt's Myanmar shaping."""
+    layout = QTextLayout(text, font)
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+    option.setAlignment({
+        "left": Qt.AlignmentFlag.AlignLeft,
+        "right": Qt.AlignmentFlag.AlignRight,
+        "center": Qt.AlignmentFlag.AlignHCenter,
+    }.get(alignment, Qt.AlignmentFlag.AlignHCenter))
+    layout.setTextOption(option)
+
+    y = 0.0
+    widest = 0.0
+    line_count = 0
+    layout.beginLayout()
+    while True:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(max(1.0, float(max_width)))
+        line.setPosition(QPointF(0.0, y))
+        widest = max(widest, float(line.naturalTextWidth()))
+        y += float(line.height()) * max(0.75, min(1.8, float(line_spacing)))
+        line_count += 1
+    layout.endLayout()
+    return layout, y, widest, line_count
+
+
 def render_page(image_path: str, regions: list[dict], output_path: str,
                 font_family: str = "Noto Sans Myanmar", style: str = "original_bubble",
                 font_size: int = 42, text_color: str = "#171717",
@@ -82,9 +111,9 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
     try:
         from PIL import Image
-        from PySide6.QtCore import QRectF, Qt
+        from PySide6.QtCore import QPointF, QRectF, Qt
         from PySide6.QtGui import (
-            QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QPainter, QPen,
+            QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextLayout, QTextOption,
         )
     except ImportError as exc:
         raise RuntimeError(
@@ -125,17 +154,6 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
     painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
-    horizontal = {
-        "left": Qt.AlignmentFlag.AlignLeft,
-        "right": Qt.AlignmentFlag.AlignRight,
-        "center": Qt.AlignmentFlag.AlignHCenter,
-    }.get(alignment, Qt.AlignmentFlag.AlignHCenter)
-    flags = (
-        int(horizontal)
-        | int(Qt.AlignmentFlag.AlignVCenter)
-        | int(Qt.TextFlag.TextWordWrap)
-        | int(Qt.TextFlag.TextWrapAnywhere)
-    )
     rendered = 0
 
     # Accept grouped balloon regions; combine legacy line-level translations by bubble_id.
@@ -175,35 +193,60 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width or y + h > height:
             continue
 
-        inset = max(1, int(min(w, h) * max(0.0, min(0.25, padding_ratio))))
-        rect = QRectF(x + inset, y + inset, max(1, w - inset * 2), max(1, h - inset * 2))
-        chosen = None
-        # Manual Studio stores a uniform scale factor with each region. Applying
-        # it to the font as well as the box keeps the original line layout intact.
+        # Apply proportional inner margins independently on each axis. The old
+        # min(width, height) margin left wide balloons too little side clearance.
+        ratio = max(0.0, min(0.25, float(padding_ratio)))
+        inset_x = max(1, int(w * ratio)) if ratio else 0
+        inset_y = max(1, int(h * ratio)) if ratio else 0
+        rect = QRectF(
+            x + inset_x, y + inset_y,
+            max(1, w - inset_x * 2), max(1, h - inset_y * 2)
+        )
+
+        # Manual Studio stores a uniform scale factor with each region.
         region_scale = max(0.15, min(8.0, float(item.get("font_scale", 1.0) or 1.0)))
-        base_size = max(8, min(256, int(font_size * region_scale)))
+        base_size = max(7, min(256, int(font_size * region_scale)))
         letter_spacing = (max(0.8, min(1.8, line_spacing)) - 1.0) * 2.0
-        for size in range(base_size, 7, -1):
-            font = QFont(family_name)
-            font.setPixelSize(size)
-            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
-            metrics = QFontMetricsF(font)
-            bounds = metrics.boundingRect(rect, int(flags), text)
-            if bounds.width() <= rect.width() + 1 and bounds.height() <= rect.height() + 1:
-                chosen = font
-                break
-        if chosen is None:
-            chosen = QFont(family_name)
-            chosen.setPixelSize(8)
+
+        # Measure with QTextLayout itself, not QFontMetrics.boundingRect(rect,...).
+        # The latter can report the supplied rectangle rather than the true wrapped
+        # Myanmar line extents, causing oversized lettering to escape the bubble.
+        # Binary search finds the largest font that fits both width and height.
+        low, high = 7, base_size
+        best_size = 7
+        while low <= high:
+            candidate_size = (low + high) // 2
+            candidate_font = QFont(family_name)
+            candidate_font.setPixelSize(candidate_size)
+            candidate_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
+            candidate_layout, candidate_height, candidate_width, _ = _make_text_layout(
+                text, candidate_font, rect.width(), alignment, line_spacing,
+                Qt, QTextLayout, QTextOption, QPointF
+            )
+            if candidate_width <= rect.width() + 0.5 and candidate_height <= rect.height() + 0.5:
+                best_size = candidate_size
+                low = candidate_size + 1
+            else:
+                high = candidate_size - 1
+
+        chosen = QFont(family_name)
+        chosen.setPixelSize(best_size)
+        chosen.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
+        text_layout, text_height, _, _ = _make_text_layout(
+            text, chosen, rect.width(), alignment, line_spacing,
+            Qt, QTextLayout, QTextOption, QPointF
+        )
+        # Vertically center the measured, wrapped Myanmar lines in the balloon.
+        draw_y = rect.y() + max(0.0, (rect.height() - text_height) / 2.0)
 
         painter.setFont(chosen)
         if style == "professional" and outline_width > 0:
             painter.setPen(QPen(QColor(outline_color), max(0, min(8, outline_width))))
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1),
                            (-1, -1), (1, 1), (-1, 1), (1, -1)):
-                painter.drawText(rect.translated(dx, dy), int(flags), text)
+                text_layout.draw(painter, QPointF(rect.x() + dx, draw_y + dy))
         painter.setPen(QPen(QColor(text_color)))
-        painter.drawText(rect, int(flags), text)
+        text_layout.draw(painter, QPointF(rect.x(), draw_y))
         rendered += 1
 
     painter.end()
