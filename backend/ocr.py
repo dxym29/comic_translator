@@ -200,6 +200,30 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
         if root_left != root_right:
             parent[root_right] = root_left
 
+    # Detect the enclosing balloon for each OCR line before clustering. OCR line
+    # boxes can have very different widths, so overlap-only grouping splits
+    # centered dialogue into several independent translated regions.
+    line_bubbles = [
+        _speech_bubble_bounds(image, (r["x"], r["y"], r["width"], r["height"]))
+        for r in regions
+    ]
+
+    def same_detected_bubble(left: int, right: int) -> bool:
+        a_box, b_box = line_bubbles[left], line_bubbles[right]
+        if not a_box or not b_box:
+            return False
+        ax, ay, aw, ah = a_box
+        bx, by, bw, bh = b_box
+        ix1, iy1 = max(ax, bx), max(ay, by)
+        ix2, iy2 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+        intersection = max(0, ix2 - ix1) * max(0, iy2 - iy1)
+        union_area = aw * ah + bw * bh - intersection
+        if union_area <= 0 or intersection / union_area < 0.72:
+            return False
+        acx, acy = ax + aw / 2, ay + ah / 2
+        bcx, bcy = bx + bw / 2, by + bh / 2
+        return abs(acx - bcx) <= max(8, min(aw, bw) * 0.12) and abs(acy - bcy) <= max(8, min(ah, bh) * 0.12)
+
     for left in range(count):
         a = regions[left]
         ax1, ay1 = a["x"], a["y"]
@@ -209,20 +233,22 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
             b = regions[right]
             bx1, by1 = b["x"], b["y"]
             bx2, by2 = bx1 + b["width"], by1 + b["height"]
-            if by1 - ay2 > max(24, int(max(a["height"], b["height"]) * 1.8)):
+            max_line_height = max(a["height"], b["height"])
+            if by1 - ay2 > max(48, int(max_line_height * 3.0)):
                 break
             vertical_gap = max(0, max(ay1, by1) - min(ay2, by2))
-            min_height = min(a["height"], b["height"])
-            if vertical_gap > max(12, int(min_height * 1.15)):
+            if vertical_gap > max(24, int(max_line_height * 2.2)):
                 continue
             overlap = max(0, min(ax2, bx2) - max(ax1, bx1))
             overlap_ratio = overlap / max(1, min(a["width"], b["width"]))
             bcx = (bx1 + bx2) / 2
             narrower_width = min(a["width"], b["width"])
             center_limit = max(14, int(narrower_width * 0.24))
-            # Only join lines that occupy the same horizontal text column.
-            # The previous OR condition merged nearby dialogue from adjacent balloons.
-            if overlap_ratio >= 0.18 and abs(acx - bcx) <= center_limit:
+            # Merge when the enclosing contour confirms a shared balloon, even
+            # if short and long centered lines do not horizontally overlap.
+            same_bubble = same_detected_bubble(left, right)
+            same_text_column = overlap_ratio >= 0.18 and abs(acx - bcx) <= center_limit
+            if same_bubble or same_text_column:
                 union(left, right)
 
     clusters: dict[int, list[int]] = {}
