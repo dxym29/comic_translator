@@ -213,7 +213,52 @@ def recognize_image(image: np.ndarray, language: str = "en") -> list[dict]:
             )
         return line_bubbles[index]
 
+    # Identify the white interior of closed speech balloons once per page.
+    # OCR line boxes inside the same white component belong to one balloon even
+    # when their widths/centers differ substantially (e.g. italic dialogue).
+    bubble_component_by_line: dict[int, int | None] = {}
+    try:
+        import cv2
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+        white = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)[1]
+        white = cv2.morphologyEx(white, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8), iterations=1)
+        component_count, component_labels, component_stats, _ = cv2.connectedComponentsWithStats(white, 8)
+        page_area = int(image.shape[0] * image.shape[1])
+    except Exception:
+        component_labels = None
+        component_stats = None
+        page_area = 0
+
+    def line_bubble_component(index: int) -> int | None:
+        if index in bubble_component_by_line:
+            return bubble_component_by_line[index]
+        result = None
+        if component_labels is not None and component_stats is not None:
+            r = regions[index]
+            x1, y1 = max(0, r["x"]), max(0, r["y"])
+            x2 = min(image.shape[1], x1 + r["width"])
+            y2 = min(image.shape[0], y1 + r["height"])
+            labels = component_labels[y1:y2, x1:x2]
+            if labels.size:
+                ids, counts = np.unique(labels, return_counts=True)
+                ranked = sorted(zip(ids.tolist(), counts.tolist()), key=lambda item: item[1], reverse=True)
+                for component_id, pixel_count in ranked:
+                    if component_id == 0:
+                        continue
+                    component_area = int(component_stats[component_id, cv2.CC_STAT_AREA])
+                    if component_area < 1200 or component_area > page_area * 0.25:
+                        continue
+                    if pixel_count >= max(20, int(labels.size * 0.08)):
+                        result = int(component_id)
+                        break
+        bubble_component_by_line[index] = result
+        return result
+
     def same_detected_bubble(left: int, right: int) -> bool:
+        left_component = line_bubble_component(left)
+        right_component = line_bubble_component(right)
+        if left_component is not None and left_component == right_component:
+            return True
         a_box, b_box = line_bubble(left), line_bubble(right)
         if not a_box or not b_box:
             return False
