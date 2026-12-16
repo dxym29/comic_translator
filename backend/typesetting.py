@@ -74,7 +74,7 @@ def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextL
     """Build the exact wrapped layout that will be painted, using Qt's Myanmar shaping."""
     layout = QTextLayout(text, font)
     option = QTextOption()
-    option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+    # WordWrap is intentional: WrapAtWordBoundaryOrAnywhere can split Myanmar\n    # orthographic syllables (e.g. the final consonant of a word onto a new line).\n    # Keep each whitespace-delimited Burmese word intact while finding line breaks.\n    option.setWrapMode(QTextOption.WrapMode.WordWrap)
     option.setAlignment({
         "left": Qt.AlignmentFlag.AlignLeft,
         "right": Qt.AlignmentFlag.AlignRight,
@@ -103,7 +103,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
                 font_family: str = "Noto Sans Myanmar", style: str = "original_bubble",
                 font_size: int = 42, text_color: str = "#171717",
                 outline_color: str = "#ffffff", alignment: str = "center",
-                padding_ratio: float = 0.07, line_spacing: float = 1.0,
+                padding_ratio: float = 0.12, line_spacing: float = 1.0,
                 outline_width: int = 2) -> dict[str, Any]:
     source = Path(image_path)
     if not source.is_file():
@@ -195,7 +195,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
         # Apply proportional inner margins independently on each axis. The old
         # min(width, height) margin left wide balloons too little side clearance.
-        ratio = max(0.0, min(0.25, float(padding_ratio)))
+        # Always retain a visible safety gap from the balloon outline. A 7%\n        # inset was too small for irregular comic borders and Myanmar glyphs\n        # with tall/low marks; enforce at least 10% on both axes.\n        ratio = max(0.10, min(0.25, float(padding_ratio)))
         inset_x = max(1, int(w * ratio)) if ratio else 0
         inset_y = max(1, int(h * ratio)) if ratio else 0
         rect = QRectF(
