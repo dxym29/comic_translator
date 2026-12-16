@@ -70,6 +70,68 @@ def initialize_text_renderer():
     return app
 
 
+def _largest_true_rectangle(mask):
+    """Return (x, y, width, height) for the largest all-true rectangle in a 2D mask."""
+    height, width = mask.shape
+    heights = [0] * width
+    best_area = 0
+    best = (0, 0, 0, 0)
+    for row in range(height):
+        for col in range(width):
+            heights[col] = heights[col] + 1 if mask[row, col] else 0
+        stack = []
+        for col in range(width + 1):
+            current = heights[col] if col < width else 0
+            start = col
+            while stack and stack[-1][1] > current:
+                left, bar_height = stack.pop()
+                area = bar_height * (col - left)
+                if area > best_area:
+                    best_area = area
+                    best = (left, row - bar_height + 1, col - left, bar_height)
+                start = left
+            stack.append((start, current))
+    return best
+
+
+def _bubble_safe_text_rect(rgb_image, x, y, width, height, fallback_padding):
+    """Find a safe inscribed text rectangle inside a white balloon, with a safe fallback."""
+    try:
+        import cv2
+        import numpy as np
+
+        crop = np.asarray(rgb_image.crop((x, y, x + width, y + height)))
+        if crop.size == 0:
+            return None
+        gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
+        hsv = cv2.cvtColor(crop, cv2.COLOR_RGB2HSV)
+        mask = ((gray >= 185) & (hsv[:, :, 1] <= 90)).astype(np.uint8)
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
+        crop_area = width * height
+        candidates = []
+        for component_id in range(1, count):
+            area = int(stats[component_id, cv2.CC_STAT_AREA])
+            if crop_area * 0.15 <= area <= crop_area * 0.92:
+                candidates.append((area, component_id))
+        if candidates:
+            _, component_id = max(candidates)
+            rx, ry, rw, rh = _largest_true_rectangle(labels == component_id)
+            if rw >= width * 0.35 and rh >= height * 0.30:
+                inset_x = max(2, int(rw * 0.04))
+                inset_y = max(2, int(rh * 0.05))
+                return (x + rx + inset_x, y + ry + inset_y,
+                        max(1, rw - inset_x * 2), max(1, rh - inset_y * 2))
+    except Exception:
+        pass
+
+    inset_x = max(1, int(width * fallback_padding))
+    inset_y = max(1, int(height * fallback_padding))
+    return (x + inset_x, y + inset_y,
+            max(1, width - inset_x * 2), max(1, height - inset_y * 2))
+
+
 def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF):
     """Build the wrapped Qt layout without inserting characters into Myanmar text."""
 
@@ -199,10 +261,11 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         ratio = max(0.10, min(0.25, float(padding_ratio)))
         inset_x = max(1, int(w * ratio)) if ratio else 0
         inset_y = max(1, int(h * ratio)) if ratio else 0
-        rect = QRectF(
-            x + inset_x, y + inset_y,
-            max(1, w - inset_x * 2), max(1, h - inset_y * 2)
-        )
+        safe_rect = _bubble_safe_text_rect(rgb, x, y, w, h, ratio)
+        if not safe_rect:
+            safe_rect = (x + inset_x, y + inset_y,
+                         max(1, w - inset_x * 2), max(1, h - inset_y * 2))
+        rect = QRectF(*safe_rect)
 
         # Manual Studio stores a uniform scale factor with each region.
         region_scale = max(0.15, min(8.0, float(item.get("font_scale", 1.0) or 1.0)))
