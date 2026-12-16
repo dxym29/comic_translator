@@ -70,28 +70,8 @@ def initialize_text_renderer():
     return app
 
 
-def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder):
-    """Lay out Myanmar text with safe grapheme-cluster break opportunities."""
-    # WordWrap alone cannot wrap long Burmese runs without spaces. Add zero-width
-    # break opportunities only at Qt grapheme boundaries, not inside a grapheme.
-    finder = QTextBoundaryFinder(QTextBoundaryFinder.BoundaryType.Grapheme, text)
-    boundaries = []
-    position = finder.toNextBoundary()
-    while position >= 0:
-        boundaries.append(position)
-        position = finder.toNextBoundary()
-    if boundaries:
-        chunks = []
-        previous = 0
-        for boundary in boundaries:
-            if boundary > previous:
-                chunks.append(text[previous:boundary])
-                if boundary < len(text) and not text[boundary - 1].isspace() and not text[boundary].isspace():
-                    chunks.append("\u200b")
-                previous = boundary
-        if previous < len(text):
-            chunks.append(text[previous:])
-        text = "".join(chunks)
+def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF):
+    """Build the wrapped Qt layout without inserting characters into Myanmar text."""
 
     layout = QTextLayout(text, font)
     option = QTextOption()
@@ -131,7 +111,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
     try:
         from PIL import Image
-        from PySide6.QtCore import QPointF, QRectF, Qt, QTextBoundaryFinder
+        from PySide6.QtCore import QPointF, QRectF, Qt
         from PySide6.QtGui import (
             QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextLayout, QTextOption,
         )
@@ -242,7 +222,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
             candidate_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
             candidate_layout, candidate_height, candidate_width, _ = _make_text_layout(
                 text, candidate_font, rect.width(), alignment, line_spacing,
-                Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder
+                Qt, QTextLayout, QTextOption, QPointF
             )
             if candidate_width <= rect.width() + 0.5 and candidate_height <= rect.height() + 0.5:
                 best_size = candidate_size
@@ -255,7 +235,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         chosen.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
         text_layout, text_height, _, _ = _make_text_layout(
             text, chosen, rect.width(), alignment, line_spacing,
-            Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder
+            Qt, QTextLayout, QTextOption, QPointF
         )
         # Vertically center the measured, wrapped Myanmar lines in the balloon.
         draw_y = rect.y() + max(0.0, (rect.height() - text_height) / 2.0)
