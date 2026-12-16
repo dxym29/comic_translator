@@ -1,6 +1,5 @@
 import unittest
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 from backend.typesetting import _bubble_safe_text_rect
@@ -21,6 +20,17 @@ class BubbleSafeTextRectTests(unittest.TestCase):
         self.assertLess(height, 181)
         self.assertGreater(x, 20)
         self.assertGreater(y, 20)
+
+    def test_lettering_inside_balloon_does_not_shrink_safe_area(self):
+        image = Image.new("RGB", (220, 220), "black")
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((20, 20, 200, 200), fill="white", outline="black", width=4)
+        draw.line((65, 95, 155, 95), fill="black", width=5)
+        draw.line((75, 120, 145, 120), fill="black", width=5)
+        rect = _bubble_safe_text_rect(image, 20, 20, 181, 181, 0.10)
+        self.assertIsNotNone(rect)
+        self.assertGreater(rect[2], 80)
+        self.assertGreater(rect[3], 80)
 
     def test_rectangular_caption_keeps_clearance(self):
         image = Image.new("RGB", (240, 140), "black")
