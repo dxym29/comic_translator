@@ -254,7 +254,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         chosen.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
         text_layout, text_height, _, _ = _make_text_layout(
             text, chosen, rect.width(), alignment, line_spacing,
-            Qt, QTextLayout, QTextOption, QPointF
+            Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder
         )
         # Vertically center the measured, wrapped Myanmar lines in the balloon.
         draw_y = rect.y() + max(0.0, (rect.height() - text_height) / 2.0)
