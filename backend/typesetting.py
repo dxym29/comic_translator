@@ -70,18 +70,38 @@ def initialize_text_renderer():
     return app
 
 
-def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF):
-    """Build the exact wrapped layout that will be painted, using Qt's Myanmar shaping."""
+def _make_text_layout(text, font, max_width, alignment, line_spacing, Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder):
+    """Lay out Myanmar text with safe grapheme-cluster break opportunities."""
+    # WordWrap alone cannot wrap long Burmese runs without spaces. Add zero-width
+    # break opportunities only at Qt grapheme boundaries, not inside a grapheme.
+    finder = QTextBoundaryFinder(QTextBoundaryFinder.BoundaryType.Grapheme, text)
+    boundaries = []
+    position = finder.toNextBoundary()
+    while position >= 0:
+        boundaries.append(position)
+        position = finder.toNextBoundary()
+    if boundaries:
+        chunks = []
+        previous = 0
+        for boundary in boundaries:
+            if boundary > previous:
+                chunks.append(text[previous:boundary])
+                if boundary < len(text) and not text[boundary - 1].isspace() and not text[boundary].isspace():
+                    chunks.append("\u200b")
+                previous = boundary
+        if previous < len(text):
+            chunks.append(text[previous:])
+        text = "".join(chunks)
+
     layout = QTextLayout(text, font)
     option = QTextOption()
-    # WordWrap is intentional: WrapAtWordBoundaryOrAnywhere can split Myanmar\n    # orthographic syllables (e.g. the final consonant of a word onto a new line).\n    # Keep each whitespace-delimited Burmese word intact while finding line breaks.\n    option.setWrapMode(QTextOption.WrapMode.WordWrap)
+    option.setWrapMode(QTextOption.WrapMode.WordWrap)
     option.setAlignment({
         "left": Qt.AlignmentFlag.AlignLeft,
         "right": Qt.AlignmentFlag.AlignRight,
         "center": Qt.AlignmentFlag.AlignHCenter,
     }.get(alignment, Qt.AlignmentFlag.AlignHCenter))
     layout.setTextOption(option)
-
     y = 0.0
     widest = 0.0
     line_count = 0
@@ -113,7 +133,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         from PIL import Image
         from PySide6.QtCore import QPointF, QRectF, Qt
         from PySide6.QtGui import (
-            QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextLayout, QTextOption,
+            QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextBoundaryFinder, QTextLayout, QTextOption,
         )
     except ImportError as exc:
         raise RuntimeError(
@@ -195,7 +215,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
         # Apply proportional inner margins independently on each axis. The old
         # min(width, height) margin left wide balloons too little side clearance.
-        # Always retain a visible safety gap from the balloon outline. A 7%\n        # inset was too small for irregular comic borders and Myanmar glyphs\n        # with tall/low marks; enforce at least 10% on both axes.\n        ratio = max(0.10, min(0.25, float(padding_ratio)))
+        # Keep a visible safety gap from the balloon outline and irregular edges.\n        ratio = max(0.10, min(0.25, float(padding_ratio)))
         inset_x = max(1, int(w * ratio)) if ratio else 0
         inset_y = max(1, int(h * ratio)) if ratio else 0
         rect = QRectF(
@@ -221,7 +241,7 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
             candidate_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, letter_spacing)
             candidate_layout, candidate_height, candidate_width, _ = _make_text_layout(
                 text, candidate_font, rect.width(), alignment, line_spacing,
-                Qt, QTextLayout, QTextOption, QPointF
+                Qt, QTextLayout, QTextOption, QPointF, QTextBoundaryFinder
             )
             if candidate_width <= rect.width() + 0.5 and candidate_height <= rect.height() + 0.5:
                 best_size = candidate_size
