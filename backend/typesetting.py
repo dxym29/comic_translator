@@ -117,7 +117,15 @@ def _bubble_safe_text_rect(rgb_image, x, y, width, height, fallback_padding):
                 candidates.append((area, component_id))
         if candidates:
             _, component_id = max(candidates)
-            rx, ry, rw, rh = _largest_true_rectangle(labels == component_id)
+            interior = (labels == component_id).astype(np.uint8)
+            # Dark lettering inside a balloon creates holes in the white mask.
+            # Fill enclosed holes so text pixels do not shrink the safe rectangle.
+            padded = np.pad(interior, 1, mode="constant", constant_values=0)
+            flood = padded.copy()
+            cv2.floodFill(flood, None, (0, 0), 2)
+            holes = flood[1:-1, 1:-1] == 0
+            interior = (interior.astype(bool) | holes)
+            rx, ry, rw, rh = _largest_true_rectangle(interior)
             if rw >= width * 0.35 and rh >= height * 0.30:
                 inset_x = max(2, int(rw * 0.04))
                 inset_y = max(2, int(rh * 0.05))
