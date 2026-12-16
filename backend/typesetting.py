@@ -131,9 +131,9 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
     try:
         from PIL import Image
-        from PySide6.QtCore import QPointF, QRectF, Qt
+        from PySide6.QtCore import QPointF, QRectF, Qt, QTextBoundaryFinder
         from PySide6.QtGui import (
-            QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextBoundaryFinder, QTextLayout, QTextOption,
+            QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QTextLayout, QTextOption,
         )
     except ImportError as exc:
         raise RuntimeError(
