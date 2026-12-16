@@ -215,7 +215,8 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
 
         # Apply proportional inner margins independently on each axis. The old
         # min(width, height) margin left wide balloons too little side clearance.
-        # Keep a visible safety gap from the balloon outline and irregular edges.\n        ratio = max(0.10, min(0.25, float(padding_ratio)))
+        # Keep a visible safety gap from the balloon outline and irregular edges.
+        ratio = max(0.10, min(0.25, float(padding_ratio)))
         inset_x = max(1, int(w * ratio)) if ratio else 0
         inset_y = max(1, int(h * ratio)) if ratio else 0
         rect = QRectF(
