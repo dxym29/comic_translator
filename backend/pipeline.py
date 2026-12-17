@@ -95,7 +95,7 @@ def create_project_chapter(project_id: str, payload: dict):
     with connect() as db:
         if payload.get("chapter_number") not in (None, ""):
             number = str(payload.get("chapter_number")).strip()
-            if not re.fullmatch(r"\\d+(?:\\.\\d+)?", number):
+            if not re.fullmatch(r"\d+(?:\.\d+)?", number):
                 raise HTTPException(422, "Chapter နံပါတ်ကို 1, 2, 69 သို့မဟုတ် 69.5 ပုံစံ ထည့်ပါ။")
         else:
             row = db.execute(
@@ -277,8 +277,8 @@ def _is_myanmar_text(value: str) -> bool:
     if not text_value:
         return False
     # Permit Myanmar Unicode, whitespace, digits and ordinary punctuation only.
-    return bool(re.search(r"[\\u1000-\\u109F]", text_value)) and not bool(
-        re.search(r"[^\\u1000-\\u109F\\uAA60-\\uAA7F\\uA9E0-\\uA9FF\\s\\d၊။၊!?…“”‘’()\\[\\]{}<>«»\"'/:;,.+_–—-]", text_value)
+    return bool(re.search(r"[\u1000-\u109F]", text_value)) and not bool(
+        re.search(r"[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF\s\d၊။!?…“”‘’()\[\]{}<>«»\"'/:;,.+_–—-]", text_value)
     )
 
 
@@ -332,12 +332,16 @@ def _save_glossary(project_id: str, entries: list[dict]) -> list[dict]:
             ).fetchone()
             # Once a name has been established, later chapters cannot silently rename it.
             if existing:
-                target_name = existing["target_name"]
+                # Keep a valid Myanmar spelling locked; repair legacy foreign-script targets
+                # when a new valid Myanmar rendering is supplied.
+                if _is_myanmar_text(existing["target_name"]):
+                    target_name = existing["target_name"]
                 entity_type = existing["entity_type"]
                 try:
                     old_aliases = json.loads(existing["aliases_json"] or "[]")
                 except (TypeError, json.JSONDecodeError):
                     old_aliases = []
+                old_aliases = [str(value).strip() for value in old_aliases if _is_myanmar_text(str(value))]
                 aliases = list(dict.fromkeys(old_aliases + aliases))
             else:
                 entity_type = str(entry.get("type", "character"))[:40] or "character"
@@ -531,6 +535,8 @@ def _group_regions_for_translation(regions: list[dict]) -> list[dict]:
                 "width": int(region.get("bubble_width", region.get("width", 0))),
                 "height": int(region.get("bubble_height", region.get("height", 0))),
                 "reading_order": int(region.get("reading_order", index + 1)),
+                "page_index": int(region.get("page_index", 0)),
+                "page_number": int(region.get("page_number", 0)),
                 "kind": str(region.get("kind", "speech")),
             }
         else:
