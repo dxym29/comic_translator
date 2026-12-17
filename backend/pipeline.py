@@ -278,7 +278,7 @@ def _is_myanmar_text(value: str) -> bool:
         return False
     # Permit Myanmar Unicode, whitespace, digits and ordinary punctuation only.
     return bool(re.search(r"[\u1000-\u109F]", text_value)) and not bool(
-        re.search(r"[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF\s\d၊။!?…“”‘’()\[\]{}<>«»\"'/:;,.+_–—-]", text_value)
+        re.search(r"[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF\u200C\u200D\s\d၊။!?…“”‘’()\[\]{}<>«»\"'/:;,.+_–—-]", text_value)
     )
 
 
@@ -351,7 +351,7 @@ def _save_glossary(project_id: str, entries: list[dict]) -> list[dict]:
                 (project_id,source_name,target_name,entity_type,aliases_json,created_at,updated_at)
                 VALUES(?,?,?,?,?,?,?)
                 ON CONFLICT(project_id,source_name) DO UPDATE SET
-                  aliases_json=excluded.aliases_json, updated_at=excluded.updated_at""",
+                  target_name=excluded.target_name, aliases_json=excluded.aliases_json, updated_at=excluded.updated_at""",
                 (project_id, source_name, target_name, entity_type,
                  json.dumps(aliases, ensure_ascii=False), now, now))
     return _load_glossary(project_id)
