@@ -71,9 +71,9 @@
     else if (chapters.length) select.selectedIndex = 0;
     return chapters;
   }
-  async function createChapter(title) {
+  async function createChapter(title, chapterNumber = "") {
     const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) + "/chapters", {
-      method: "POST", body: JSON.stringify({ title })
+      method: "POST", body: JSON.stringify({ title, chapter_number: chapterNumber || undefined })
     });
     await loadChapters(result.chapter.id);
     activeChapterId = chapter();
@@ -926,54 +926,77 @@
     if (stopRequested) throw new Error("ရပ်တန့်ရန် တောင်းဆိုထားသည်။");
   }
   async function autoRun() {
-    if (running || !pages.length) return;
+    if (running || !pages.length || !chapter()) return;
     running = true; paused = false; stopRequested = false;
     renderedPages = [];
     $("auto-run-log").textContent = "";
-    addAutoLog("INFO", "Auto Run စတင်သည်။ စာမျက်နှာ " + pages.length + " ခု။");
+    addAutoLog("INFO", "Chapter Auto Batch စတင်သည်။ စာမျက်နှာ " + pages.length + " ခု။");
     $("pipeline-auto").disabled = true;
     $("pipeline-pause").disabled = false;
     $("pipeline-stop").disabled = false;
     updatePageNavigation();
-    const steps = ["extract_translate", "remove", "typeset"];
-    const total = pages.length * steps.length;
+    const total = pages.length * 3 + 2;
     let done = 0;
     let failedPages = 0;
-    
+
     try {
       await waitIfPaused();
       progress(0, total, "AI က စာအုပ်ရဲ့ genre၊ tone၊ ဇာတ်ကောင်နဲ့ ရေးဟန်ကို အရင်လေ့လာနေသည်…", "Book Profile", 0);
-      addAutoLog("AI", "စာအုပ်ရဲ့ nature၊ tone၊ character voice နဲ့ continuity ကို အရင်ဖတ်နေသည်။");
+      addAutoLog("AI", "မူလ Book Analysis workflow ကို အရင်လုပ်နေသည်။");
       const profileResult = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
         "/analyze-book?chapter_id=" + encodeURIComponent(chapter()), { method: "POST" });
-      addAutoLog("OK", "Book Profile သိမ်းပြီးပါပြီ။ " + (profileResult.model || "AI") + " · " +
+      addAutoLog("OK", "Book Profile ပြီးပါပြီ။ " + (profileResult.model || "AI") + " · " +
         (profileResult.already_analyzed ? "ရှိပြီးသား profile ကို ပြန်သုံးသည်။" : "အသစ်ဖန်တီးပြီးပါပြီ။"));
+
+      await waitIfPaused();
+      progress(done, total, "Chapter ရှိ ပုံအားလုံးကို Local OCR လုပ်နေသည်။ Gemini မခေါ်သေးပါ။", "OCR · All Pages", 0);
+      addAutoLog("OCR", "စာမျက်နှာ " + pages.length + " ခုလုံးကို အရင် OCR လုပ်မည်။ ဒီအဆင့်မှာ Gemini API မခေါ်ပါ။");
+      pageHistories.clear();
+      const batchResult = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
+        "/chapters/" + encodeURIComponent(chapter()) + "/auto-batch", { method: "POST" });
+      done += pages.length;
+      addAutoLog("OK", "OCR ပြီးပါပြီ — " + batchResult.ocr_region_count + " regions။");
+      progress(done, total, "Chapter တစ်ခန်းလုံးအတွက် Glossary တစ်ကြိမ်တည်း ဖန်တီးနေသည်…", "Glossary · 1 Request", 0);
+      done++;
+      addAutoLog("GLOSSARY", "Chapter တစ်ခန်းလုံး OCR စာသားကို စုပြီး API တစ်ကြိမ်ခေါ်ပြီးပါပြီ။ " +
+        (batchResult.glossary_model || "") + " · " + batchResult.glossary_count + " entries။");
+      progress(done, total, "Chapter တစ်ခန်းလုံးကို Translation တစ်ကြိမ်တည်း လုပ်နေသည်…", "Translation · 1 Request", 0);
+      done++;
+      addAutoLog("TRANSLATE", "Glossary ပြီးနောက် Chapter တစ်ခန်းလုံးကို API တစ်ကြိမ်ခေါ်ပြီးပါပြီ။ " +
+        (batchResult.translation_model || "") + " · " + batchResult.translated_bubble_count + " bubbles။");
+
       for (let p = 0; p < pages.length; p++) {
         await waitIfPaused();
+        if (stopRequested) throw new Error("ရပ်တန့်ရန် တောင်းဆိုထားသည်။");
         pageIndex = p;
         current = "extract_translate";
         try {
           await loadPageHistory();
+          if (!history.extract?.output?.regions?.length) {
+            throw new Error("OCR History မတွေ့ပါ။");
+          }
         } catch (error) {
           failedPages++;
-          done += steps.length;
-          addAutoLog("ERROR", "စာမျက်နှာ " + (p + 1) + " (" + (pages[p]?.filename || pages[p]?.source_member || "page") + ") — history ဖတ်မရပါ။ Skip: " + error.message);
-          progress(done, total, "စာမျက်နှာ " + (p + 1) + " ကို skip လုပ်ပြီး နောက်စာမျက်နှာသို့ ဆက်နေသည်…", "Skip", p + 1);
+          done += 2;
+          addAutoLog("ERROR", "စာမျက်နှာ " + (p + 1) + " — OCR/Translation History ဖတ်မရပါ။ " + error.message);
           continue;
         }
+
+        const pageSteps = ["remove", "typeset"];
         let pageFailed = false;
-        for (let s = 0; s < steps.length; s++) {
+        for (const stage of pageSteps) {
           await waitIfPaused();
-          const stage = steps[s];
+          if (stopRequested) throw new Error("ရပ်တန့်ရန် တောင်းဆိုထားသည်။");
           current = stage;
           const stageLabel = labels[names.indexOf(stage)];
           showCurrent();
           progress(done, total, "စာမျက်နှာ " + (p + 1) + "/" + pages.length + " — " + stageLabel + " လုပ်နေသည်…", stageLabel, p + 1);
           try {
-            const input = defaultInput(stage);
-            const output = await runStage(stage, { input, silent: true, done, total, persist: true });
+            const output = await runStage(stage, {
+              input: defaultInput(stage), silent: true, done, total, persist: true
+            });
             done++;
-            addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " အောင်မြင်ပြီး Project History ထဲ checkpoint သိမ်းပြီးပါပြီ။ Manual ပြင်ဆင်ချက်များကိုတော့ Save နှိပ်မှ သိမ်းမည်။");
+            addAutoLog("OK", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " ပြီးပါပြီ။");
             progress(done, total, "စာမျက်နှာ " + (p + 1) + "/" + pages.length + " — " + stageLabel + " ပြီးပါပြီ။", stageLabel, p + 1);
             if (stage === "typeset" && output.image_path) {
               renderedPages.push({ index: p + 1, image_path: output.image_path });
@@ -982,31 +1005,33 @@
             if (stopRequested) throw error;
             pageFailed = true;
             failedPages++;
-            done += steps.length - s;
+            done += pageSteps.indexOf(stage) === 0 ? 1 : 0;
             addAutoLog("ERROR", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " မအောင်မြင်ပါ။ " + error.message);
-            addAutoLog("SKIP", "စာမျက်နှာ " + (p + 1) + " ၏ ကျန်အဆင့်များကို skip လုပ်ပြီး နောက်စာမျက်နှာသို့ ဆက်မည်။");
-            progress(done, total, "စာမျက်နှာ " + (p + 1) + " အမှားရှိ၍ skip လုပ်ပြီး ဆက်နေသည်…", "Skip", p + 1);
+            addAutoLog("SKIP", "ဒီစာမျက်နှာရဲ့ ကျန်အဆင့်ကို ကျော်ပြီး နောက်စာမျက်နှာသို့ ဆက်မည်။");
             break;
           }
         }
       }
       await waitIfPaused();
-      progress(total, total, "Auto Run ပြီးဆုံးပါပြီ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။", "ပြီးဆုံး", pages.length);
-      const summary = "ပြီးဆုံးပါပြီ — အောင်မြင်သော " + (renderedPages.length) + " မျက်နှာ၊ Error/Skip " + failedPages + " မျက်နှာ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။";
+      progress(total, total, "Chapter Auto Batch ပြီးဆုံးပါပြီ။ Project Save ကို ကိုယ်တိုင်လုပ်နိုင်ပါပြီ။", "ပြီးဆုံး", pages.length);
+      const summary = "ပြီးဆုံးပါပြီ — အောင်မြင်သော " + renderedPages.length +
+        " မျက်နှာ၊ Error/Skip " + failedPages + " မျက်နှာ။ Glossary ၁ ကြိမ်၊ Translation ၁ ကြိမ်။";
       addAutoLog("INFO", summary);
       message(summary, failedPages > 0);
-      
+
     } catch (error) {
-      addAutoLog("ERROR", stopRequested ? "အသုံးပြုသူက ရပ်တန့်ခဲ့သည်။ " + error.message : "လုပ်ငန်းစဉ်အတွင်း မမျှော်လင့်ထားသော error: " + error.message);
-      message(stopRequested ? "လုပ်ငန်းစဉ်ကို ရပ်ထားပါတယ်။ ပြီးပြီးသားရလဒ်တွေကို သိမ်းထားပါတယ်။" : "Auto Run အတွင်း အမှားရှိသည်။ Log ကိုစစ်ပါ။ " + error.message, true);
+      addAutoLog("ERROR", stopRequested ? "အသုံးပြုသူက ရပ်တန့်ခဲ့သည်။ " + error.message :
+        "Chapter Auto Batch အမှား: " + error.message);
+      message(stopRequested ? "လုပ်ငန်းစဉ်ကို ရပ်ထားပါတယ်။ သိမ်းပြီးသား OCR/Translation ရလဒ်တွေကို ထိန်းထားပါတယ်။" :
+        "Auto Batch မအောင်မြင်ပါ။ Log ကိုစစ်ပါ။ " + error.message, true);
     } finally {
       running = false; paused = false; stopRequested = false;
       $("pipeline-pause").disabled = true;
       $("pipeline-stop").disabled = true;
       $("pipeline-pause").textContent = "Pause";
-      // After Auto Run, leave the user on the final rendered page in the editable Typeset stage.
       const lastRendered = renderedPages.length ? renderedPages[renderedPages.length - 1].index - 1 : -1;
       if (lastRendered >= 0) pageIndex = lastRendered;
+      pageHistories.clear();
       await loadPageHistory().catch(() => {});
       current = "layout";
       showCurrent();
@@ -1088,12 +1113,15 @@
     message("ရွေးထားသော Chapter ကို ဖွင့်ပြီးပါပြီ။ မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို မှတ်ထားသည်။");
   });
   $("add-chapter").addEventListener("click", async () => {
-    const title = window.prompt("Chapter အမည်ထည့်ပါ။", "Chapter " + ( $("pipeline-chapter").options.length + 1));
-    if (!title || !title.trim()) return;
+    const defaultNumber = String($("pipeline-chapter").options.length + 1);
+    const number = window.prompt("Chapter နံပါတ်ထည့်ပါ။ အခန်းကျော်ထည့်နိုင်ပါတယ်။", defaultNumber);
+    if (number === null || !number.trim()) return;
+    const title = window.prompt("Chapter အမည်ထည့်ပါ။", "Chapter " + number.trim());
+    if (title === null || !title.trim()) return;
     try {
-      await createChapter(title.trim());
+      await createChapter(title.trim(), number.trim());
       current = "extract_translate"; showCurrent();
-      message("Chapter အသစ် ဖန်တီးပြီးပါပြီ။ အခု ဒီ Chapter ထဲကို Import လုပ်နိုင်ပါပြီ။");
+      message("Chapter " + number.trim() + " ဖန်တီးပြီးပါပြီ။ ဒီ Chapter ကိုရွေးထားပြီး Import လုပ်နိုင်ပါပြီ။");
     } catch (error) { message("Chapter ဖန်တီးမရပါ — " + error.message, true); }
   });
   $("epub-import-file").addEventListener("change", event => importFiles(event.target, "epub"));
