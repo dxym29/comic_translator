@@ -1006,9 +1006,8 @@
             }
           } catch (error) {
             if (stopRequested) throw error;
-            pageFailed = true;
             failedPages++;
-            done += pageSteps.indexOf(stage) === 0 ? 1 : 0;
+            done += stage === "remove" ? 2 : 1;
             addAutoLog("ERROR", "စာမျက်နှာ " + (p + 1) + " — " + stageLabel + " မအောင်မြင်ပါ။ " + error.message);
             addAutoLog("SKIP", "ဒီစာမျက်နှာရဲ့ ကျန်အဆင့်ကို ကျော်ပြီး နောက်စာမျက်နှာသို့ ဆက်မည်။");
             break;
