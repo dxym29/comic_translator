@@ -887,8 +887,15 @@ def run_chapter_auto_batch(project_id: str, chapter_id: str):
         "\nLOCKED PROJECT GLOSSARY:\n" + glossary_text +
         "\nALL CHAPTER TEXT:\n" + json.dumps(chapter_text, ensure_ascii=False)
     )
+    translation_parts = [{"text": translate_prompt}]
+    # Preserve visual context for speaker identity, gender presentation and pronouns.
+    # All chapter page images travel with the single chapter-wide translation request.
+    for item in page_data:
+        if item.get("extract"):
+            translation_parts.append({"text": "ORIGINAL COMIC PAGE " + str(item["page_index"] + 1)})
+            translation_parts.extend(_image_part(str(item["extract"].get("image_path", ""))))
     translated_result, translation_model, translation_fallback = _gemini_call(
-        key, [{"text": translate_prompt}], 0.25)
+        key, translation_parts, 0.25)
     translations = translated_result.get("translations", [])
     if not isinstance(translations, list):
         raise RuntimeError("Chapter translation returned an invalid translations array.")
