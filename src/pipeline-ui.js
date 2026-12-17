@@ -65,7 +65,7 @@
       const option = document.createElement("option");
       option.value = item.id;
       option.dataset.chapterNumber = item.chapter_number;
-      option.textContent = item.title || ("Chapter " + item.chapter_number);
+      option.textContent = "Chapter " + item.chapter_number + " · " + (item.title || "Untitled");
       select.append(option);
     });
     if (preferredId && chapters.some(item => item.id === preferredId)) select.value = preferredId;
