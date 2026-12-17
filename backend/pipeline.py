@@ -805,26 +805,38 @@ def run_chapter_auto_batch(project_id: str, chapter_id: str):
     page_data = []
     chapter_items = []
     # Phase 1: local OCR across every page. No Gemini calls are made in this loop.
+    ocr_failed_pages = []
     for page_index, page in enumerate(pages):
         page_id = chapter_id + "::page-" + str(page_index + 1).zfill(5)
         source_path = str(page.get("image_path", "")).strip()
-        extracted = _ocr_extract_local({"image_path": source_path}, project)
-        prefix = "p" + str(page_index + 1) + "::"
-        for region in extracted["regions"]:
-            original_bubble_id = str(region.get("bubble_id") or region.get("id"))
-            region["source_bubble_id"] = original_bubble_id
-            region["bubble_id"] = prefix + original_bubble_id
-            region["id"] = prefix + str(region.get("id") or uuid.uuid4().hex[:8])
-            region["page_index"] = page_index
-            region["page_number"] = page_index + 1
-        _save(project_id, page_id, "extract", "completed",
-              {"image_path": source_path, "chapter_batch": True}, extracted)
-        page_data.append({"page_index": page_index, "page_id": page_id,
-                          "page": page, "extract": extracted})
-        chapter_items.extend(_group_regions_for_translation(extracted["regions"]))
+        try:
+            extracted = _ocr_extract_local({"image_path": source_path}, project)
+            prefix = "p" + str(page_index + 1) + "::"
+            for region in extracted["regions"]:
+                original_bubble_id = str(region.get("bubble_id") or region.get("id"))
+                region["source_bubble_id"] = original_bubble_id
+                region["bubble_id"] = prefix + original_bubble_id
+                region["id"] = prefix + str(region.get("id") or uuid.uuid4().hex[:8])
+                region["page_index"] = page_index
+                region["page_number"] = page_index + 1
+            _save(project_id, page_id, "extract", "completed",
+                  {"image_path": source_path, "chapter_batch": True}, extracted)
+            page_data.append({"page_index": page_index, "page_id": page_id,
+                              "page": page, "extract": extracted})
+            chapter_items.extend(_group_regions_for_translation(extracted["regions"]))
+        except Exception as exc:
+            error_text = f"{type(exc).__name__}: {str(exc)[:1000]}"
+            ocr_failed_pages.append({"page": page_index + 1, "error": error_text})
+            _save(project_id, page_id, "extract", "failed",
+                  {"image_path": source_path, "chapter_batch": True}, {}, error=error_text)
+            page_data.append({"page_index": page_index, "page_id": page_id,
+                              "page": page, "extract": None, "error": error_text})
 
     if not chapter_items:
-        raise HTTPException(422, "Chapter တစ်ခုလုံးမှာ OCR ဖတ်လို့ရတဲ့ စာသား မတွေ့ပါ။")
+        detail = "Chapter တစ်ခုလုံးမှာ OCR ဖတ်လို့ရတဲ့ စာသား မတွေ့ပါ။"
+        if ocr_failed_pages:
+            detail += " OCR error pages: " + json.dumps(ocr_failed_pages, ensure_ascii=False)
+        raise HTTPException(422, detail)
 
     source = str(project.get("source_language", "English"))
     target = str(project.get("target_language", "Myanmar"))
@@ -900,7 +912,8 @@ def run_chapter_auto_batch(project_id: str, chapter_id: str):
 
     # Persist page-scoped translations with the exact OCR bubble IDs.
     for item in page_data:
-        page_prefix = "p" + str(item["page_index"] + 1) + "::"
+        if not item.get("extract"):
+            continue
         page_translations = [normalized[str(region["bubble_id"])] for region in item["extract"]["regions"]
                              if str(region.get("bubble_id", "")) in normalized]
         _save(project_id, item["page_id"], "translate", "completed",
@@ -913,7 +926,8 @@ def run_chapter_auto_batch(project_id: str, chapter_id: str):
 
     return {
         "page_count": len(page_data),
-        "ocr_region_count": sum(item["extract"]["count"] for item in page_data),
+        "ocr_failed_pages": ocr_failed_pages,
+        "ocr_region_count": sum(item["extract"]["count"] for item in page_data if item.get("extract")),
         "translated_bubble_count": len(normalized),
         "glossary_count": len(glossary),
         "glossary_model": glossary_model,
