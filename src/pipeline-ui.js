@@ -64,6 +64,7 @@
     chapters.forEach(item => {
       const option = document.createElement("option");
       option.value = item.id;
+      option.dataset.chapterNumber = item.chapter_number;
       option.textContent = item.title || ("Chapter " + item.chapter_number);
       select.append(option);
     });
@@ -956,6 +957,8 @@
         "/chapters/" + encodeURIComponent(chapter()) + "/auto-batch", { method: "POST" });
       done += pages.length;
       addAutoLog("OK", "OCR ပြီးပါပြီ — " + batchResult.ocr_region_count + " regions။");
+      (batchResult.ocr_failed_pages || []).forEach(item =>
+        addAutoLog("WARN", "စာမျက်နှာ " + item.page + " OCR မအောင်မြင်ပါ။ " + item.error));
       progress(done, total, "Chapter တစ်ခန်းလုံးအတွက် Glossary တစ်ကြိမ်တည်း ဖန်တီးနေသည်…", "Glossary · 1 Request", 0);
       done++;
       addAutoLog("GLOSSARY", "Chapter တစ်ခန်းလုံး OCR စာသားကို စုပြီး API တစ်ကြိမ်ခေါ်ပြီးပါပြီ။ " +
@@ -1113,7 +1116,10 @@
     message("ရွေးထားသော Chapter ကို ဖွင့်ပြီးပါပြီ။ မသိမ်းရသေးသော ပြင်ဆင်ချက်များကို မှတ်ထားသည်။");
   });
   $("add-chapter").addEventListener("click", async () => {
-    const defaultNumber = String($("pipeline-chapter").options.length + 1);
+    const chapterNumbers = [...$("pipeline-chapter").options]
+      .map(option => Number(option.dataset.chapterNumber))
+      .filter(value => Number.isFinite(value));
+    const defaultNumber = String(chapterNumbers.length ? Math.floor(Math.max(...chapterNumbers)) + 1 : 1);
     const number = window.prompt("Chapter နံပါတ်ထည့်ပါ။ အခန်းကျော်ထည့်နိုင်ပါတယ်။", defaultNumber);
     if (number === null || !number.trim()) return;
     const title = window.prompt("Chapter အမည်ထည့်ပါ။", "Chapter " + number.trim());
