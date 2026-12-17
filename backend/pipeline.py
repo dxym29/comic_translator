@@ -78,7 +78,7 @@ def list_project_chapters(project_id: str):
     with connect() as db:
         rows = db.execute(
             "SELECT id,chapter_number,title,status FROM chapters WHERE project_id=? "
-            "ORDER BY CAST(chapter_number AS INTEGER), created_at",
+            "ORDER BY CAST(chapter_number AS REAL), created_at",
             (project_id,)
         ).fetchall()
     return {"chapters": [dict(row) for row in rows]}
@@ -92,18 +92,30 @@ def create_project_chapter(project_id: str, payload: dict):
     title = str(payload.get("title", "")).strip()
     if not title or len(title) > 160:
         raise HTTPException(422, "Chapter အမည်ကို စာလုံး ၁၆၀ အတွင်း ထည့်ပါ။")
-    chapter_id = str(uuid.uuid4())
-    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with connect() as db:
-        number = db.execute(
-            "SELECT COUNT(*) AS total FROM chapters WHERE project_id=?", (project_id,)
-        ).fetchone()["total"] + 1
+        if payload.get("chapter_number") not in (None, ""):
+            number = str(payload.get("chapter_number")).strip()
+            if not re.fullmatch(r"\\d+(?:\\.\\d+)?", number):
+                raise HTTPException(422, "Chapter နံပါတ်ကို 1, 2, 69 သို့မဟုတ် 69.5 ပုံစံ ထည့်ပါ။")
+        else:
+            row = db.execute(
+                "SELECT chapter_number FROM chapters WHERE project_id=? "
+                "ORDER BY CAST(chapter_number AS REAL) DESC LIMIT 1", (project_id,)
+            ).fetchone()
+            number = str(int(float(row["chapter_number"])) + 1) if row and str(row["chapter_number"]).replace(".", "", 1).isdigit() else "1"
+        duplicate = db.execute(
+            "SELECT 1 FROM chapters WHERE project_id=? AND chapter_number=?", (project_id, number)
+        ).fetchone()
+        if duplicate:
+            raise HTTPException(409, f"Chapter {number} ရှိပြီးသားပါ။")
+        chapter_id = str(uuid.uuid4())
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         db.execute(
             "INSERT INTO chapters(id,project_id,chapter_number,title,created_at,updated_at) "
             "VALUES(?,?,?,?,?,?)",
-            (chapter_id, project_id, str(number), title, now, now)
+            (chapter_id, project_id, number, title, now, now)
         )
-    return {"chapter": {"id": chapter_id, "chapter_number": str(number), "title": title, "status": "pending"}}
+    return {"chapter": {"id": chapter_id, "chapter_number": number, "title": title, "status": "pending"}}
 
 
 def _require_chapter(project_id: str, chapter_id: str | None) -> str:
@@ -228,6 +240,48 @@ def _ocr_extract(data: dict, project: dict) -> dict:
         "note": "Reader-facing dialogue, narration, captions and separate text panels are retained; decorative artwork lettering and embedded sound effects are excluded."
     }
 
+def _ocr_extract_local(data: dict, project: dict) -> dict:
+    """Run OCR only. Chapter Auto Batch deliberately makes no Gemini call during this phase."""
+    image_path = Path(str(data.get("image_path", ""))).expanduser()
+    if not image_path.is_file():
+        raise ValueError("extract stage requires a valid image_path")
+    try:
+        import cv2
+    except ImportError as exc:
+        raise RuntimeError("OpenCV is not installed. Install backend/requirements-ocr-cpu.txt first.") from exc
+    image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("Could not read the image for OCR.")
+    from .ocr import model_label, recognize_image
+    language = data.get("language") or project.get("source_language") or "English"
+    regions = recognize_image(image, language=language)
+    normalized = []
+    for index, raw in enumerate(regions):
+        region = dict(raw)
+        region["id"] = str(region.get("id") or index + 1)
+        region["bubble_id"] = str(region.get("bubble_id") or region["id"])
+        region["text"] = str(region.get("text") or "").strip()
+        region["index"] = index
+        normalized.append(region)
+    return {
+        "model": model_label(language), "image_path": str(image_path),
+        "width": int(image.shape[1]), "height": int(image.shape[0]),
+        "regions": normalized, "count": len(normalized),
+        "excluded_non_bubble_count": 0,
+        "note": "Local OCR only; no Gemini request was made during chapter OCR."
+    }
+
+
+def _is_myanmar_text(value: str) -> bool:
+    text_value = str(value or "").strip()
+    if not text_value:
+        return False
+    # Permit Myanmar Unicode, whitespace, digits and ordinary punctuation only.
+    return bool(re.search(r"[\\u1000-\\u109F]", text_value)) and not bool(
+        re.search(r"[^\\u1000-\\u109F\\uAA60-\\uAA7F\\uA9E0-\\uA9FF\\s\\d၊။၊!?…“”‘’()\\[\\]{}<>«»\"'/:;,.+_–—-]", text_value)
+    )
+
+
 def _ensure_glossary_table() -> None:
     with connect() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS project_glossary (
@@ -268,7 +322,9 @@ def _save_glossary(project_id: str, entries: list[dict]) -> list[dict]:
             aliases = entry.get("aliases", [])
             if not isinstance(aliases, list):
                 aliases = []
-            aliases = [str(x).strip() for x in aliases if str(x).strip()][:12]
+            aliases = [str(x).strip() for x in aliases if _is_myanmar_text(str(x))][:12]
+            if not _is_myanmar_text(target_name):
+                continue
             existing = db.execute(
                 "SELECT target_name,entity_type,aliases_json FROM project_glossary "
                 "WHERE project_id=? AND source_name=?",
@@ -722,6 +778,142 @@ def _run_stage(stage: str, data: dict, project: dict) -> dict:
         return export_chapter(data.get("pages", []), output_path,
                               str(data.get("title", "Comic Chapter")), output_format)
     raise ValueError("Unknown pipeline stage")
+
+
+@router.post("/projects/{project_id}/chapters/{chapter_id}/auto-batch")
+def run_chapter_auto_batch(project_id: str, chapter_id: str):
+    """OCR every page first, then exactly one chapter-wide glossary stage and one translation stage."""
+    _ensure_table()
+    project = _project(project_id)
+    chapter_id = _require_chapter(project_id, chapter_id)
+    imported = next((item for item in _latest(project_id, chapter_id) if item["stage"] == "import"), None)
+    pages = (imported or {}).get("output", {}).get("pages", [])
+    if not pages:
+        raise HTTPException(400, "ဒီ Chapter ထဲမှာ Import လုပ်ထားတဲ့ ပုံမရှိသေးပါ။")
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(422, "GEMINI_API_KEY မသတ်မှတ်ရသေးပါ။")
+
+    page_data = []
+    chapter_items = []
+    # Phase 1: local OCR across every page. No Gemini calls are made in this loop.
+    for page_index, page in enumerate(pages):
+        page_id = chapter_id + "::page-" + str(page_index + 1).zfill(5)
+        source_path = str(page.get("image_path", "")).strip()
+        extracted = _ocr_extract_local({"image_path": source_path}, project)
+        prefix = "p" + str(page_index + 1) + "::"
+        for region in extracted["regions"]:
+            original_bubble_id = str(region.get("bubble_id") or region.get("id"))
+            region["source_bubble_id"] = original_bubble_id
+            region["bubble_id"] = prefix + original_bubble_id
+            region["id"] = prefix + str(region.get("id") or uuid.uuid4().hex[:8])
+            region["page_index"] = page_index
+            region["page_number"] = page_index + 1
+        _save(project_id, page_id, "extract", "completed",
+              {"image_path": source_path, "chapter_batch": True}, extracted)
+        page_data.append({"page_index": page_index, "page_id": page_id,
+                          "page": page, "extract": extracted})
+        chapter_items.extend(_group_regions_for_translation(extracted["regions"]))
+
+    if not chapter_items:
+        raise HTTPException(422, "Chapter တစ်ခုလုံးမှာ OCR ဖတ်လို့ရတဲ့ စာသား မတွေ့ပါ။")
+
+    source = str(project.get("source_language", "English"))
+    target = str(project.get("target_language", "Myanmar"))
+    existing_glossary = _load_glossary(project_id)
+    chapter_text = [
+        {"id": item["id"], "page": int(item.get("page_number", 0)),
+         "text": item.get("text", ""), "kind": item.get("kind", "speech"),
+         "reading_order": item.get("reading_order", 0)}
+        for item in chapter_items
+    ]
+
+    # Phase 2: one logical chapter-wide glossary request.
+    glossary_prompt = (
+        "You are a comic localization terminology editor. From the complete OCR text of this chapter, "
+        "identify proper names and recurring named entities only: people, places, clans, organizations, "
+        "named titles, techniques and items. Do not add ordinary nouns. Return ONLY JSON "
+        '{"entries":[{"source":"original spelling","target":"မြန်မာစာဖြင့်သာ","type":"character|place|group|title|other","aliases":[]}]} . '
+        "The source field may preserve the original source-language spelling. The target and every alias MUST "
+        "contain Myanmar-script text only; never put English, Chinese, Japanese, Korean, or any other language "
+        "in target or aliases. If you cannot confidently provide a Myanmar rendering, omit that entry. "
+        "Preserve existing glossary target spellings exactly and do not duplicate entities.\n"
+        "EXISTING PROJECT GLOSSARY:\n" + json.dumps(existing_glossary, ensure_ascii=False) +
+        "\nALL OCR TEXT FROM THIS CHAPTER:\n" + json.dumps(chapter_text, ensure_ascii=False)
+    )
+    glossary_result, glossary_model, glossary_fallback = _gemini_call(
+        key, [{"text": glossary_prompt}], 0.1)
+    discovered = glossary_result.get("entries", [])
+    if not isinstance(discovered, list):
+        discovered = []
+    glossary = _save_glossary(project_id, discovered)
+    glossary_text = json.dumps(glossary, ensure_ascii=False)
+
+    # Phase 3: one logical translation request for every OCR bubble in this chapter.
+    story_profile = _load_story_profile(project_id)
+    translate_prompt = (
+        "Translate every supplied comic text item from " + source + " to " + target + ". "
+        "Return ONLY JSON {translations:[{id,text,kind}],tone_summary:string}. "
+        "Preserve every supplied id exactly once; do not omit, duplicate, reorder or invent ids. "
+        "Use the page number and reading order as context. Apply the complete project glossary exactly; "
+        "never vary a locked name. The source OCR text is grouped by bubble, so translate each item as one coherent utterance. "
+        "Use visual-neutral phrasing where the speaker is unknown; do not invent gender or speaker identity. "
+        "DIALOGUE MUST SOUND LIKE REAL SPOKEN MYANMAR. Avoid written-essay style. Do not use 'သည်' or '၏' "
+        "as dialogue sentence endings; use natural conversational endings such as 'တယ်', 'ပါတယ်', 'ဘူး', "
+        "'လား', 'နော်', 'ပေါ့' where appropriate. Use formal written endings only for narration/captions. "
+        "Never write 'မည်၏'. Keep each line concise enough for its bubble. "
+        "Do not include source-language text except source names that have no Myanmar glossary mapping.\n"
+        "BOOK STORY PROFILE:\n" + json.dumps(story_profile, ensure_ascii=False) +
+        "\nLOCKED PROJECT GLOSSARY:\n" + glossary_text +
+        "\nALL CHAPTER TEXT:\n" + json.dumps(chapter_text, ensure_ascii=False)
+    )
+    translated_result, translation_model, translation_fallback = _gemini_call(
+        key, [{"text": translate_prompt}], 0.25)
+    translations = translated_result.get("translations", [])
+    if not isinstance(translations, list):
+        raise RuntimeError("Chapter translation returned an invalid translations array.")
+    expected_ids = {str(item["id"]) for item in chapter_items}
+    normalized = {}
+    for entry in translations:
+        if not isinstance(entry, dict):
+            continue
+        entry_id = str(entry.get("id", ""))
+        text_value = str(entry.get("text") or entry.get("translated_text") or "").strip()
+        if entry_id in expected_ids and text_value:
+            normalized[entry_id] = {"id": entry_id, "text": text_value,
+                                    "kind": str(entry.get("kind") or "speech")}
+    missing = sorted(expected_ids - set(normalized))
+    if missing:
+        raise RuntimeError(
+            "Chapter-wide translation မပြည့်စုံပါ။ မရသေးသော bubble ID " +
+            ", ".join(missing[:20]) + (f" (+{len(missing)-20} ခု)" if len(missing) > 20 else "") +
+            ". OCR ရလဒ်များကိုတော့ Page History ထဲမှာ သိမ်းထားပြီးပါပြီ။"
+        )
+
+    # Persist page-scoped translations with the exact OCR bubble IDs.
+    for item in page_data:
+        page_prefix = "p" + str(item["page_index"] + 1) + "::"
+        page_translations = [normalized[str(region["bubble_id"])] for region in item["extract"]["regions"]
+                             if str(region.get("bubble_id", "")) in normalized]
+        _save(project_id, item["page_id"], "translate", "completed",
+              {"chapter_batch": True, "regions": item["extract"]["regions"]},
+              {"model": translation_model, "fallback_used": translation_fallback,
+               "translations": page_translations, "glossary": glossary,
+               "glossary_model": glossary_model, "glossary_fallback_used": glossary_fallback,
+               "tone_summary": translated_result.get("tone_summary", ""),
+               "chapter_batch": True})
+
+    return {
+        "page_count": len(page_data),
+        "ocr_region_count": sum(item["extract"]["count"] for item in page_data),
+        "translated_bubble_count": len(normalized),
+        "glossary_count": len(glossary),
+        "glossary_model": glossary_model,
+        "glossary_fallback_used": glossary_fallback,
+        "translation_model": translation_model,
+        "translation_fallback_used": translation_fallback,
+        "note": "OCR completed for the full chapter before one glossary request and one translation request."
+    }
 
 
 @router.post("/projects/{project_id}/analyze-book")
