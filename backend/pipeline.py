@@ -306,8 +306,10 @@ def _load_glossary(project_id: str) -> list[dict]:
             "WHERE project_id=? ORDER BY source_name COLLATE NOCASE", (project_id,)
         ).fetchall()
     return [{"source": row["source_name"], "target": row["target_name"],
-             "type": row["entity_type"], "aliases": json.loads(row["aliases_json"] or "[]")}
-            for row in rows]
+             "type": row["entity_type"],
+             "aliases": [str(value).strip() for value in json.loads(row["aliases_json"] or "[]")
+                         if _is_myanmar_text(str(value))]}
+            for row in rows if _is_myanmar_text(row["target_name"])]
 
 
 def _save_glossary(project_id: str, entries: list[dict]) -> list[dict]:
