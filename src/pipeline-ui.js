@@ -85,23 +85,29 @@
     return result.chapter;
   }
 
-  // Bind Chapter creation immediately after its dependencies are defined.
-  // This keeps the button responsive even if a later optional UI initializer fails.
+  // Create an empty chapter immediately; prompt() is unreliable in the packaged desktop app.
   const addChapterButton = $("add-chapter");
   if (addChapterButton) addChapterButton.addEventListener("click", async () => {
-    const chapterNumbers = [...$("pipeline-chapter").options]
-      .map(option => Number(option.dataset.chapterNumber))
-      .filter(value => Number.isFinite(value));
-    const defaultNumber = String(chapterNumbers.length ? Math.floor(Math.max(...chapterNumbers)) + 1 : 1);
-    const number = window.prompt("Chapter နံပါတ်ထည့်ပါ။ အခန်းကျော်ထည့်နိုင်ပါတယ်။", defaultNumber);
-    if (number === null || !number.trim()) return;
-    const title = window.prompt("Chapter အမည်ထည့်ပါ။", "Chapter " + number.trim());
-    if (title === null || !title.trim()) return;
+    if (running) return;
+    addChapterButton.disabled = true;
     try {
-      await createChapter(title.trim(), number.trim());
-      current = "extract_translate"; showCurrent();
-      message("Chapter " + number.trim() + " ဖန်တီးပြီးပါပြီ။ ဒီ Chapter ကိုရွေးထားပြီး Import လုပ်နိုင်ပါပြီ။");
-    } catch (error) { message("Chapter ဖန်တီးမရပါ — " + error.message, true); }
+      const chapterNumbers = [...$("pipeline-chapter").options]
+        .map(option => Number(option.dataset.chapterNumber))
+        .filter(value => Number.isFinite(value));
+      const nextNumber = String(chapterNumbers.length ? Math.floor(Math.max(...chapterNumbers)) + 1 : 1);
+      const created = await createChapter("Chapter " + nextNumber, nextNumber);
+      current = "extract_translate";
+      pageIndex = 0;
+      pageHistories.clear();
+      stageDrafts.clear();
+      showCurrent();
+      updatePageNavigation();
+      message("Chapter " + created.chapter_number + " အသစ်ဖန်တီးပြီးပါပြီ။ ဒီအခန်းကို ရွေးထားပါတယ်။ အခု ပုံတွေ Import လုပ်နိုင်ပါပြီ။");
+    } catch (error) {
+      message("Chapter အသစ် ဖန်တီးမရပါ — " + error.message, true);
+    } finally {
+      addChapterButton.disabled = false;
+    }
   });
   async function loadImport() {
     const result = await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
@@ -1136,6 +1142,7 @@
 
   $("epub-import-file").addEventListener("change", event => importFiles(event.target, "epub"));
   $("zip-import-file").addEventListener("change", event => importFiles(event.target, "zip"));
+  $("images-import-file").addEventListener("change", event => importFiles(event.target, "images"));
   $("export-format").addEventListener("change", () => {
     if (selectedExportFormat && selectedExportFormat !== $("export-format").value) {
       selectedExportPath = ""; selectedExportFormat = "";
