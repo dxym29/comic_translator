@@ -499,7 +499,9 @@
       box.style.display = "flex";
       box.style.alignItems = "center";
       box.style.justifyContent = "center";
-      box.style.textAlign = input.alignment || "center";
+      const alignment = input.alignment || "center";
+      box.style.textAlign = alignment;
+      box.style.justifyContent = alignment === "left" ? "flex-start" : (alignment === "right" ? "flex-end" : "center");
       box.style.whiteSpace = "pre-wrap";
       box.style.overflowWrap = "anywhere";
       box.style.overflow = "hidden";
@@ -791,6 +793,11 @@
   }
   function showCurrent() {
     $("manual-studio").dataset.stage = current;
+    document.querySelectorAll("[data-studio-stage]").forEach(button => {
+      const active = button.dataset.studioStage === current;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     const item = history[current] || {};
     const draft = stageDrafts.get(draftKey(current));
     if (current !== "export") {
