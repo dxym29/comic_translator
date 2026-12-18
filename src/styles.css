@@ -1615,14 +1615,14 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
 
 
 /* FINAL: fixed-height single-screen project workspace. UI only. */
-html, body {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  overflow: hidden;
-}
 @media (min-width: 1000px) {
+  html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
   html, body, body.project-open, body.project-open #root,
   body.project-open .app-shell,
   body.project-open .app-shell > .main-content {
@@ -1855,8 +1855,12 @@ html, body {
     line-height: 1.2 !important;
   }
   body.project-open #pipeline-workbench #process-percent {
-    position: absolute !important;
-    left: -99999px !important;
+    position: static !important;
+    display: inline-block !important;
+    margin-left: 6px !important;
+    font-size: 11px !important;
+    color: #e3c18a !important;
+    white-space: nowrap !important;
   }
   body.project-open #pipeline-workbench .progress-track {
     grid-column: 2 !important;
