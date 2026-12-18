@@ -521,7 +521,8 @@
       box.style.textAlign = alignment;
       box.style.justifyContent = alignment === "left" ? "flex-start" : (alignment === "right" ? "flex-end" : "center");
       box.style.whiteSpace = "pre-wrap";
-      box.style.overflowWrap = "anywhere";
+      box.style.overflowWrap = "normal";
+      box.style.wordBreak = "keep-all";
       box.style.overflow = "hidden";
       box.style.padding = Math.max(1, 3 * scale) + "px";
       box.style.lineHeight = String(Math.max(1, Number(input.line_spacing || 1)));
