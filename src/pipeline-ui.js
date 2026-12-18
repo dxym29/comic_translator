@@ -1361,7 +1361,7 @@
       // outline pass. The preview uses four white 1px shadows around black text.
       const shadows = [];
       if (css.textShadow && css.textShadow !== "none") {
-        const pattern = /(-?\\d+(?:\\.\\d+)?)px\\s+(-?\\d+(?:\\.\\d+)?)px(?:\\s+(-?\\d+(?:\\.\\d+)?)px)?\\s+(rgba?\\([^)]*\\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/g;
+        const pattern = /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px(?:\s+(-?\d+(?:\.\d+)?)px)?\s+(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/g;
         for (const match of css.textShadow.matchAll(pattern)) {
           shadows.push({
             x: toBitmap(Number(match[1])),
