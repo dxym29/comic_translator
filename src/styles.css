@@ -1173,3 +1173,39 @@ body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
     font-size: 8px !important;
   }
 }
+
+
+/* Put the existing Save/Undo/Redo controls beside the preview tabs instead
+   of spending a separate toolbar row above the canvas. */
+@media (min-width: 901px) {
+  body.project-open #manual-studio .studio-toolbar.workspace-edit-toolbar {
+    display: none !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns.workspace-preview {
+    grid-template-rows: 26px minmax(0, 1fr) !important;
+    gap: 2px !important;
+  }
+  body.project-open #manual-studio .preview-mode-switch {
+    min-height: 26px !important;
+    gap: 4px !important;
+    overflow: visible !important;
+  }
+  body.project-open #manual-studio .preview-fit-button {
+    flex: 0 0 auto !important;
+    margin: 0 0 0 4px !important;
+  }
+  body.project-open #manual-studio .workspace-primary-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin-left: auto !important;
+  }
+  body.project-open #manual-studio .workspace-primary-actions button {
+    min-height: 21px !important;
+    margin: 0 !important;
+    padding: 2px 7px !important;
+    font-size: 8px !important;
+    white-space: nowrap !important;
+  }
+}
