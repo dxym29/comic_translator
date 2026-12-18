@@ -1481,6 +1481,16 @@
       });
     });
   });
+  // Native dropdown menus keep secondary tools out of the always-visible workspace.
+  const workspaceMenus = [...document.querySelectorAll("#pipeline-workbench .workspace-menu")];
+  workspaceMenus.forEach(menu => menu.addEventListener("toggle", () => {
+    if (menu.open) workspaceMenus.forEach(other => { if (other !== menu) other.open = false; });
+  }));
+  document.addEventListener("pointerdown", event => {
+    if (event.target.closest("#pipeline-workbench .workspace-menu")) return;
+    workspaceMenus.forEach(menu => { menu.open = false; });
+  });
+
   // Chapter changes are handled by the draft-preserving handler above.
   window.comicPipeline = { reload, selectStage, changePage };
   loadSystemFonts();
