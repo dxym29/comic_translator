@@ -1357,20 +1357,15 @@
       if ("letterSpacing" in context) context.letterSpacing = toBitmap(Number.parseFloat(css.letterSpacing) || 0) + "px";
       if ("fontKerning" in context && css.fontKerning) context.fontKerning = css.fontKerning;
 
-      // Reproduce every CSS text-shadow from the live preview as a crisp
-      // outline pass. The preview uses four white 1px shadows around black text.
-      const shadows = [];
-      if (css.textShadow && css.textShadow !== "none") {
-        const pattern = /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px(?:\s+(-?\d+(?:\.\d+)?)px)?\s+(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/g;
-        for (const match of css.textShadow.matchAll(pattern)) {
-          shadows.push({
-            x: toBitmap(Number(match[1])),
-            y: toBitmap(Number(match[2])),
-            blur: toBitmap(Number(match[3] || 0)),
-            color: match[4]
-          });
-        }
-      }
+      // Match renderDraggableBubbles(): it applies four 1 CSS-pixel
+      // text-shadow offsets using region/input outline_color. Do not parse
+      // computed CSS text-shadow because Chromium serializes color before offsets.
+      const outlineColor = region.outline_color || layoutInput.outline_color || "#ffffff";
+      const outlineOffset = toBitmap(1);
+      const outlinePasses = [
+        [-outlineOffset, 0], [outlineOffset, 0],
+        [0, -outlineOffset], [0, outlineOffset]
+      ];
 
       for (const line of lines) {
         const left = toBitmap(line.left - overlayRect.left);
@@ -1381,17 +1376,17 @@
         const baseline = centerY + (ascent - descent) / 2;
         const availableWidth = Math.max(1, toBitmap(line.right - line.left));
 
-        // Draw outline shadows first, then the original foreground text.
-        for (const shadow of shadows) {
-          context.save();
-          context.fillStyle = shadow.color;
-          context.shadowColor = shadow.color;
-          context.shadowBlur = shadow.blur;
-          context.shadowOffsetX = shadow.x;
-          context.shadowOffsetY = shadow.y;
-          context.fillText(line.text, left, baseline, availableWidth);
-          context.restore();
+        // Draw the same four crisp outline offsets used by the live preview.
+        context.save();
+        context.fillStyle = outlineColor;
+        context.shadowColor = "transparent";
+        context.shadowBlur = 0;
+        context.shadowOffsetX = 0;
+        context.shadowOffsetY = 0;
+        for (const [offsetX, offsetY] of outlinePasses) {
+          context.fillText(line.text, left + offsetX, baseline + offsetY, availableWidth);
         }
+        context.restore();
         context.fillStyle = css.color;
         context.shadowColor = "transparent";
         context.shadowBlur = 0;
