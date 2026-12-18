@@ -515,6 +515,8 @@
       box.style.width = Math.max(24, Number(region.width || 0) * scale) + "px";
       box.style.height = Math.max(22, Number(region.height || 0) * scale) + "px";
       box.style.display = "flex";
+      // Match export's bitmap-coordinate box model exactly.
+      box.style.boxSizing = "border-box";
       box.style.alignItems = "center";
       box.style.justifyContent = "center";
       const alignment = input.alignment || "center";
@@ -1321,7 +1323,7 @@
         "line-height:" + (css.lineHeight === "normal" ? "normal" : numberPx(css.lineHeight) + "px"),
         "letter-spacing:" + numberPx(css.letterSpacing) + "px",
         "color:" + css.color, "text-align:" + align, "text-shadow:" + css.textShadow,
-        "white-space:pre-wrap", "overflow-wrap:normal", "word-break:keep-all",
+        "white-space:" + css.whiteSpace, "overflow-wrap:" + css.overflowWrap, "word-break:" + css.wordBreak,
         "overflow:hidden", "background:transparent", "border:0", "border-radius:0"
       ].join(";");
       markup.push('<div xmlns="http://www.w3.org/1999/xhtml" style="' + escapeXml(style) + '">' +
