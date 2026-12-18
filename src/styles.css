@@ -2248,3 +2248,194 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     overscroll-behavior: contain !important;
   }
 }
+
+
+/* FINAL workspace correction: reclaim empty space and make Myanmar edit text visible. */
+@media (min-width: 1000px) {
+  body.project-open #pipeline-workbench,
+  body.project-open #pipeline-workbench .stage-workspace,
+  body.project-open #pipeline-workbench .stage-main,
+  body.project-open #manual-studio,
+  body.project-open #manual-studio .studio-layout,
+  body.project-open #manual-studio .studio-preview-columns {
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+  body.project-open #manual-studio {
+    padding: 2px !important;
+  }
+  body.project-open #manual-studio .studio-toolbar {
+    flex: 0 0 30px !important;
+    min-height: 30px !important;
+    margin: 0 0 3px !important;
+  }
+  body.project-open #manual-studio .studio-toolbar-actions {
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+  body.project-open #manual-studio .studio-toolbar-actions button {
+    min-height: 27px !important;
+    padding: 3px 8px !important;
+    font-size: 9px !important;
+  }
+  body.project-open #manual-studio .studio-layout {
+    grid-template-columns: minmax(155px, 17vw) minmax(0, 1fr) minmax(330px, 25vw) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+  }
+  body.project-open #manual-studio .studio-pairs {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 8px !important;
+    overflow: hidden !important;
+  }
+  body.project-open #manual-studio .studio-pair-list {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-content: start !important;
+    flex: 1 1 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    gap: 6px !important;
+  }
+  body.project-open #manual-studio .studio-pair {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 72px !important;
+    padding: 8px !important;
+    gap: 4px !important;
+  }
+  body.project-open #manual-studio .studio-pair span {
+    display: block !important;
+    max-height: 38px !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 32px minmax(0, 1fr) !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+  body.project-open #manual-studio .preview-mode-switch {
+    grid-area: 1 / 1 !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel {
+    grid-area: 2 / 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    padding: 6px !important;
+    overflow: hidden !important;
+  }
+  body.project-open #manual-studio .studio-canvas-heading {
+    flex: 0 0 22px !important;
+    min-height: 22px !important;
+    margin: 0 0 2px !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns .zoom-tools {
+    flex: 0 0 25px !important;
+    min-height: 25px !important;
+    margin: 0 0 3px !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+  body.project-open #manual-studio #typeset-drag-overlay {
+    position: absolute !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+  }
+  body.project-open #manual-studio .typeset-drag-box.free-layout-box {
+    position: absolute !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 2px !important;
+    border: 1px dashed rgba(214, 160, 79, .78) !important;
+    border-radius: 3px !important;
+    background: rgba(255, 255, 255, .10) !important;
+    color: #171717 !important;
+    text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff !important;
+    font-family: "Noto Sans Myanmar", sans-serif !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+    cursor: move !important;
+    box-sizing: border-box !important;
+  }
+  body.project-open #manual-studio .typeset-drag-box.free-layout-box.selected {
+    border: 2px solid #f0c77d !important;
+    background: rgba(247, 216, 164, .22) !important;
+  }
+  body.project-open #manual-studio .studio-inspector {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  body.project-open #manual-studio .studio-inspector > label {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    font-size: 10px !important;
+  }
+  body.project-open #manual-studio .studio-inspector textarea {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 92px !important;
+    height: clamp(92px, 14vh, 170px) !important;
+    resize: vertical !important;
+  }
+  body.project-open #manual-studio .studio-inspector #studio-translation-text {
+    min-height: 135px !important;
+    height: clamp(135px, 20vh, 230px) !important;
+  }
+  body.project-open #manual-studio .studio-font-control {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 92px !important;
+    gap: 8px !important;
+  }
+  body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
+    flex: 0 0 auto !important;
+    margin-top: 3px !important;
+  }
+}
