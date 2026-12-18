@@ -1293,83 +1293,89 @@
   async function drawManualPreviewText(context, bitmap, layoutInput) {
     const overlay = $("typeset-drag-overlay");
     if (!overlay || !Array.isArray(layoutInput?.regions)) return;
+    const overlayRect = overlay.getBoundingClientRect();
     const displayScale = overlay.clientWidth / Math.max(1, bitmap.width);
-    const boxes = [...overlay.querySelectorAll(".free-layout-box")];
-    if (!boxes.length || !Number.isFinite(displayScale) || displayScale <= 0) return;
-
-    // Wait for the same Myanmar web fonts used by the live Manual Edit preview.
+    if (!Number.isFinite(displayScale) || displayScale <= 0) return;
     if (document.fonts?.ready) await document.fonts.ready;
 
+    const boxes = [...overlay.querySelectorAll(".free-layout-box")];
     for (const box of boxes) {
       const id = String(box.dataset.regionId || "");
       const region = layoutInput.regions.find(item => String(item.bubble_id || item.id || "") === id);
       const text = String(region?.translated_text || "");
-      if (!region || !text.trim()) continue;
+      const textNode = box.firstChild;
+      if (!region || !text.trim() || !textNode || textNode.nodeType !== Node.TEXT_NODE) continue;
+
+      // Ask Chromium itself where each character landed in the live preview.
+      // This preserves the preview's actual word wrapping and vertical alignment.
+      const boxRect = box.getBoundingClientRect();
+      const range = document.createRange();
+      const lines = [];
+      let utf16Offset = 0;
+      for (const character of Array.from(text)) {
+        const length = character.length;
+        range.setStart(textNode, utf16Offset);
+        range.setEnd(textNode, utf16Offset + length);
+        const rect = range.getBoundingClientRect();
+        utf16Offset += length;
+        if (!rect || (!rect.width && !rect.height)) continue;
+        const top = rect.top;
+        let line = lines.find(item => Math.abs(item.top - top) <= 1.25);
+        if (!line) {
+          line = { top, bottom: rect.bottom, left: rect.left, right: rect.right, text: "" };
+          lines.push(line);
+        }
+        line.text += character;
+        line.left = Math.min(line.left, rect.left);
+        line.right = Math.max(line.right, rect.right);
+        line.bottom = Math.max(line.bottom, rect.bottom);
+      }
+      range.detach?.();
+      if (!lines.length) continue;
+      lines.sort((a, b) => a.top - b.top);
 
       const css = getComputedStyle(box);
-      const scale = value => {
-        const parsed = Number.parseFloat(value);
-        return Number.isFinite(parsed) ? parsed / displayScale : 0;
-      };
-      const x = Number(region.x || 0);
-      const y = Number(region.y || 0);
-      const width = Number(region.width || 0);
-      const height = Number(region.height || 0);
-      const padTop = scale(css.paddingTop);
-      const padRight = scale(css.paddingRight);
-      const padBottom = scale(css.paddingBottom);
-      const padLeft = scale(css.paddingLeft);
-      const contentWidth = Math.max(1, width - padLeft - padRight);
-      const fontSize = scale(css.fontSize);
-      const lineHeight = css.lineHeight === "normal" ? fontSize * 1.2 : scale(css.lineHeight);
-      const align = css.textAlign === "left" || css.textAlign === "right" ? css.textAlign : "center";
-
+      const toBitmap = value => value / displayScale;
+      const fontSize = toBitmap(Number.parseFloat(css.fontSize) || 0);
+      const lineHeight = css.lineHeight === "normal" ? fontSize * 1.2 : toBitmap(Number.parseFloat(css.lineHeight) || 0);
+      const boxX = toBitmap(boxRect.left - overlayRect.left);
+      const boxY = toBitmap(boxRect.top - overlayRect.top);
       context.save();
       context.beginPath();
-      context.rect(x, y, width, height);
+      context.rect(
+        toBitmap(boxRect.left - overlayRect.left),
+        toBitmap(boxRect.top - overlayRect.top),
+        toBitmap(boxRect.width),
+        toBitmap(boxRect.height)
+      );
       context.clip();
-      context.font = [css.fontStyle, css.fontWeight, fontSize + "px", css.fontFamily].filter(Boolean).join(" ");
+      context.font = [css.fontStyle, css.fontVariant, css.fontWeight, fontSize + "px", css.fontFamily].filter(Boolean).join(" ");
       context.fillStyle = css.color;
-      context.textAlign = align;
-      context.textBaseline = "middle";
-      context.direction = css.direction || "inherit";
+      context.textAlign = "left";
+      context.textBaseline = "alphabetic";
+      context.direction = css.direction || "ltr";
+      if ("letterSpacing" in context) context.letterSpacing = toBitmap(Number.parseFloat(css.letterSpacing) || 0) + "px";
+      if ("fontKerning" in context && css.fontKerning) context.fontKerning = css.fontKerning;
 
-      // Keep each whitespace-separated word intact; wrap only between words.
-      const words = text.split(/(\\s+)/).filter(Boolean);
-      const lines = [];
-      let line = "";
-      for (const part of words) {
-        if (/^\\s+$/.test(part)) {
-          if (line && !line.endsWith(" ")) line += " ";
-          continue;
-        }
-        const candidate = line ? line + part : part;
-        if (line && context.measureText(candidate).width > contentWidth) {
-          lines.push(line.trimEnd());
-          line = part;
-        } else {
-          line = candidate;
-        }
-      }
-      if (line.trim()) lines.push(line.trimEnd());
-
-      const totalHeight = lines.length * lineHeight;
-      let baseline = y + padTop + Math.max(0, (height - padTop - padBottom - totalHeight) / 2) + lineHeight / 2;
-      const textX = align === "left" ? x + padLeft : align === "right" ? x + width - padRight : x + width / 2;
-
-      // Preserve simple CSS text-shadow where the preview uses it.
       if (css.textShadow && css.textShadow !== "none") {
         const shadow = css.textShadow.match(/(-?\\d+(?:\\.\\d+)?)px\\s+(-?\\d+(?:\\.\\d+)?)px\\s+(?:(-?\\d+(?:\\.\\d+)?)px\\s+)?(rgba?\\([^)]*\\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/);
         if (shadow) {
-          context.shadowOffsetX = Number(shadow[1]) / displayScale;
-          context.shadowOffsetY = Number(shadow[2]) / displayScale;
-          context.shadowBlur = Number(shadow[3] || 0) / displayScale;
+          context.shadowOffsetX = toBitmap(Number(shadow[1]));
+          context.shadowOffsetY = toBitmap(Number(shadow[2]));
+          context.shadowBlur = toBitmap(Number(shadow[3] || 0));
           context.shadowColor = shadow[4];
         }
       }
-      for (const value of lines) {
-        context.fillText(value, textX, baseline, contentWidth);
-        baseline += lineHeight;
+
+      for (const line of lines) {
+        const left = toBitmap(line.left - overlayRect.left);
+        const centerY = toBitmap((line.top + line.bottom) / 2 - overlayRect.top);
+        const metrics = context.measureText(line.text);
+        const ascent = Number(metrics.actualBoundingBoxAscent || metrics.fontBoundingBoxAscent || fontSize * 0.8);
+        const descent = Number(metrics.actualBoundingBoxDescent || metrics.fontBoundingBoxDescent || fontSize * 0.2);
+        const baseline = centerY + (ascent - descent) / 2;
+        const availableWidth = Math.max(1, toBitmap(line.right - line.left));
+        context.fillText(line.text, left, baseline, availableWidth);
       }
       context.restore();
     }
