@@ -1419,6 +1419,23 @@
     studioSelect(id);
     renderDraggableBubbles();
   });
+  // Switch between the original page and editable output without shrinking either preview.
+  document.querySelectorAll("[data-preview-mode]").forEach(button => {
+    button.addEventListener("click", () => {
+      const mode = button.dataset.previewMode;
+      document.querySelectorAll("[data-preview-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.previewPanel !== mode;
+      });
+      document.querySelectorAll("[data-preview-mode]").forEach(tab => {
+        const active = tab.dataset.previewMode === mode;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-pressed", String(active));
+      });
+      requestAnimationFrame(() => {
+        if (mode === "output" && current === "layout") renderDraggableBubbles();
+      });
+    });
+  });
   // Chapter changes are handled by the draft-preserving handler above.
   window.comicPipeline = { reload, selectStage, changePage };
   loadSystemFonts();
