@@ -1296,59 +1296,82 @@
     const displayScale = overlay.clientWidth / Math.max(1, bitmap.width);
     const boxes = [...overlay.querySelectorAll(".free-layout-box")];
     if (!boxes.length || !Number.isFinite(displayScale) || displayScale <= 0) return;
-    const escapeXml = value => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-    const markup = [];
+
+    // Wait for the same Myanmar web fonts used by the live Manual Edit preview.
+    if (document.fonts?.ready) await document.fonts.ready;
+
     for (const box of boxes) {
       const id = String(box.dataset.regionId || "");
       const region = layoutInput.regions.find(item => String(item.bubble_id || item.id || "") === id);
-      if (!region || !String(region.translated_text || "").trim()) continue;
+      const text = String(region?.translated_text || "");
+      if (!region || !text.trim()) continue;
+
       const css = getComputedStyle(box);
-      const numberPx = value => {
+      const scale = value => {
         const parsed = Number.parseFloat(value);
         return Number.isFinite(parsed) ? parsed / displayScale : 0;
       };
-      const x = Number(region.x || 0), y = Number(region.y || 0);
-      const width = Number(region.width || 0), height = Number(region.height || 0);
-      const align = css.textAlign || "center";
-      const justify = align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center";
-      const style = [
-        "position:absolute", "box-sizing:border-box", "display:flex", "align-items:center",
-        "justify-content:" + justify, "left:" + x + "px", "top:" + y + "px",
-        "width:" + width + "px", "height:" + height + "px",
-        "padding:" + numberPx(css.paddingTop) + "px " + numberPx(css.paddingRight) + "px " +
-          numberPx(css.paddingBottom) + "px " + numberPx(css.paddingLeft) + "px",
-        "font-family:" + css.fontFamily, "font-size:" + numberPx(css.fontSize) + "px",
-        "font-weight:" + css.fontWeight, "font-style:" + css.fontStyle,
-        "line-height:" + (css.lineHeight === "normal" ? "normal" : numberPx(css.lineHeight) + "px"),
-        "letter-spacing:" + numberPx(css.letterSpacing) + "px",
-        "color:" + css.color, "text-align:" + align, "text-shadow:" + css.textShadow,
-        "white-space:" + css.whiteSpace, "overflow-wrap:" + css.overflowWrap, "word-break:" + css.wordBreak,
-        "overflow:hidden", "background:transparent", "border:0", "border-radius:0"
-      ].join(";");
-      markup.push('<div xmlns="http://www.w3.org/1999/xhtml" style="' + escapeXml(style) + '">' +
-        escapeXml(region.translated_text) + '</div>');
-    }
-    if (!markup.length) return;
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + bitmap.width +
-      '" height="' + bitmap.height + '"><foreignObject x="0" y="0" width="100%" height="100%">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:' + bitmap.width +
-      'px;height:' + bitmap.height + 'px;overflow:hidden">' + markup.join("") +
-      '</div></foreignObject></svg>';
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const svgUrl = URL.createObjectURL(blob);
-    try {
-      // HTMLImageElement is more reliable than createImageBitmap for SVG
-      // foreignObject text layers in packaged Chromium/Electron builds.
-      const textLayer = new Image();
-      await new Promise((resolve, reject) => {
-        textLayer.onload = resolve;
-        textLayer.onerror = () => reject(new Error("Manual Preview စာသား Layer ကို ပုံအဖြစ် ပြောင်းမရပါ။"));
-        textLayer.src = svgUrl;
-      });
-      context.drawImage(textLayer, 0, 0, bitmap.width, bitmap.height);
-    } finally {
-      URL.revokeObjectURL(svgUrl);
+      const x = Number(region.x || 0);
+      const y = Number(region.y || 0);
+      const width = Number(region.width || 0);
+      const height = Number(region.height || 0);
+      const padTop = scale(css.paddingTop);
+      const padRight = scale(css.paddingRight);
+      const padBottom = scale(css.paddingBottom);
+      const padLeft = scale(css.paddingLeft);
+      const contentWidth = Math.max(1, width - padLeft - padRight);
+      const fontSize = scale(css.fontSize);
+      const lineHeight = css.lineHeight === "normal" ? fontSize * 1.2 : scale(css.lineHeight);
+      const align = css.textAlign === "left" || css.textAlign === "right" ? css.textAlign : "center";
+
+      context.save();
+      context.beginPath();
+      context.rect(x, y, width, height);
+      context.clip();
+      context.font = [css.fontStyle, css.fontWeight, fontSize + "px", css.fontFamily].filter(Boolean).join(" ");
+      context.fillStyle = css.color;
+      context.textAlign = align;
+      context.textBaseline = "middle";
+      context.direction = css.direction || "inherit";
+
+      // Keep each whitespace-separated word intact; wrap only between words.
+      const words = text.split(/(\\s+)/).filter(Boolean);
+      const lines = [];
+      let line = "";
+      for (const part of words) {
+        if (/^\\s+$/.test(part)) {
+          if (line && !line.endsWith(" ")) line += " ";
+          continue;
+        }
+        const candidate = line ? line + part : part;
+        if (line && context.measureText(candidate).width > contentWidth) {
+          lines.push(line.trimEnd());
+          line = part;
+        } else {
+          line = candidate;
+        }
+      }
+      if (line.trim()) lines.push(line.trimEnd());
+
+      const totalHeight = lines.length * lineHeight;
+      let baseline = y + padTop + Math.max(0, (height - padTop - padBottom - totalHeight) / 2) + lineHeight / 2;
+      const textX = align === "left" ? x + padLeft : align === "right" ? x + width - padRight : x + width / 2;
+
+      // Preserve simple CSS text-shadow where the preview uses it.
+      if (css.textShadow && css.textShadow !== "none") {
+        const shadow = css.textShadow.match(/(-?\\d+(?:\\.\\d+)?)px\\s+(-?\\d+(?:\\.\\d+)?)px\\s+(?:(-?\\d+(?:\\.\\d+)?)px\\s+)?(rgba?\\([^)]*\\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/);
+        if (shadow) {
+          context.shadowOffsetX = Number(shadow[1]) / displayScale;
+          context.shadowOffsetY = Number(shadow[2]) / displayScale;
+          context.shadowBlur = Number(shadow[3] || 0) / displayScale;
+          context.shadowColor = shadow[4];
+        }
+      }
+      for (const value of lines) {
+        context.fillText(value, textX, baseline, contentWidth);
+        baseline += lineHeight;
+      }
+      context.restore();
     }
   }
 
