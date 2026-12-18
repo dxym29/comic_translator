@@ -570,13 +570,9 @@
           rememberStageDraft("layout");
           renderStudioPairs();
           renderBubbleGeometry();
-          // Re-render with Qt after drag/resize so preview pixels match Save PNG.
-          runStage("layout", { input: parseEditor("pipeline-input"), silent: true })
-            .then(() => {
-              updatePreviews();
-              message("Free Layout Preview ကို နောက်ဆုံးနေရာအတိုင်း ပြန်ရေးဆွဲပြီးပါပြီ။");
-            })
-            .catch(error => message("Preview ပြန်ရေးဆွဲမရပါ — " + error.message, true));
+          // Keep drag/resize interactive without replacing the image element.
+          // The current input is kept in the page draft and rendered by Save/Export.
+          renderDraggableBubbles();
         };
         box.addEventListener("pointermove", move);
         box.addEventListener("pointerup", finish);
