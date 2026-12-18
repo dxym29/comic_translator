@@ -194,7 +194,7 @@ def inpaint_with_model(image_path: str, regions: list[dict], output_path: str,
         "height": int(rgb.shape[0]),
         "mask_coverage_percent": round(float(np.count_nonzero(mask)) * 100.0 / float(mask.size), 3),
         "removal_mode": removal_mode,
-        "note": ("Only English glyph pixels in likely light speech balloons were masked; other artwork and SFX were left untouched." if removal_mode == "speech_text_only" else "All detected text boxes were masked."),
+        "note": ("Only contrasting English glyphs on flat, low-texture backgrounds were masked; artwork lettering and SFX were left untouched." if removal_mode == "speech_text_only" else "All detected text boxes were masked."),
         "outside_mask_preserved": bool(np.array_equal(result[mask == 0], rgb[mask == 0])),
     }
 
