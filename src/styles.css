@@ -700,17 +700,10 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     min-height: 38px !important;
     padding: 7px 10px !important;
   }
-  body.project-open .import-actions .export-destination-control,
-  body.project-open .import-actions #inpainting-model,
-  body.project-open .import-actions #removal-mode,
-  body.project-open .import-actions #mask-padding,
-  body.project-open .import-actions #pipeline-reclean {
-    display: none !important;
-  }
-  body.project-open .import-actions .engine-select-label:has(#inpainting-model),
-  body.project-open .import-actions .engine-select-label:has(#removal-mode),
-  body.project-open .import-actions .engine-select-label:has(#mask-padding) {
-    display: none !important;
+  body.project-open .import-actions .export-destination-control {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
   }
   body.project-open #pipeline-workbench > .process-panel {
     grid-area: process !important;
@@ -774,6 +767,9 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     min-height: 0 !important;
     max-height: none !important;
     overflow: hidden !important;
+    border: 1px solid #343a46 !important;
+    border-radius: 9px !important;
+    padding: 8px !important;
   }
   body.project-open #manual-studio .studio-pair-list {
     flex: 1 1 auto !important;
@@ -824,9 +820,6 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     overflow-y: auto !important;
     overflow-x: hidden !important;
     padding: 8px !important;
-  }
-  body.project-open #manual-studio .studio-inspector .studio-pairs {
-    display: none !important;
   }
   body.project-open #pipeline-message,
   body.project-open #export-download,
