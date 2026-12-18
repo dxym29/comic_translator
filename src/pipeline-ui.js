@@ -1286,6 +1286,62 @@
     } catch (error) { message("လုပ်ဆောင်မှု မအောင်မြင်ပါ — " + error.message, true); }
   });
   $("pipeline-save").addEventListener("click", () => saveProject().catch(error => message(error.message, true)));
+
+  async function drawManualPreviewText(context, bitmap, layoutInput) {
+    const overlay = $("typeset-drag-overlay");
+    if (!overlay || !Array.isArray(layoutInput?.regions)) return;
+    const displayScale = overlay.clientWidth / Math.max(1, bitmap.width);
+    const boxes = [...overlay.querySelectorAll(".free-layout-box")];
+    if (!boxes.length || !Number.isFinite(displayScale) || displayScale <= 0) return;
+    const escapeXml = value => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    const markup = [];
+    for (const box of boxes) {
+      const id = String(box.dataset.regionId || "");
+      const region = layoutInput.regions.find(item => String(item.bubble_id || item.id || "") === id);
+      if (!region || !String(region.translated_text || "").trim()) continue;
+      const css = getComputedStyle(box);
+      const numberPx = value => {
+        const parsed = Number.parseFloat(value);
+        return Number.isFinite(parsed) ? parsed / displayScale : 0;
+      };
+      const x = Number(region.x || 0), y = Number(region.y || 0);
+      const width = Number(region.width || 0), height = Number(region.height || 0);
+      const align = css.textAlign || "center";
+      const justify = align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center";
+      const style = [
+        "position:absolute", "box-sizing:border-box", "display:flex", "align-items:center",
+        "justify-content:" + justify, "left:" + x + "px", "top:" + y + "px",
+        "width:" + width + "px", "height:" + height + "px",
+        "padding:" + numberPx(css.paddingTop) + "px " + numberPx(css.paddingRight) + "px " +
+          numberPx(css.paddingBottom) + "px " + numberPx(css.paddingLeft) + "px",
+        "font-family:" + css.fontFamily, "font-size:" + numberPx(css.fontSize) + "px",
+        "font-weight:" + css.fontWeight, "font-style:" + css.fontStyle,
+        "line-height:" + (css.lineHeight === "normal" ? "normal" : numberPx(css.lineHeight) + "px"),
+        "letter-spacing:" + numberPx(css.letterSpacing) + "px",
+        "color:" + css.color, "text-align:" + align, "text-shadow:" + css.textShadow,
+        "white-space:pre-wrap", "overflow-wrap:normal", "word-break:keep-all",
+        "overflow:hidden", "background:transparent", "border:0", "border-radius:0"
+      ].join(";");
+      markup.push('<div xmlns="http://www.w3.org/1999/xhtml" style="' + escapeXml(style) + '">' +
+        escapeXml(region.translated_text) + '</div>');
+    }
+    if (!markup.length) return;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + bitmap.width +
+      '" height="' + bitmap.height + '"><foreignObject x="0" y="0" width="100%" height="100%">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:' + bitmap.width +
+      'px;height:' + bitmap.height + 'px;overflow:hidden">' + markup.join("") +
+      '</div></foreignObject></svg>';
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    try {
+      const textLayer = await createImageBitmap(blob);
+      context.drawImage(textLayer, 0, 0);
+      textLayer.close();
+    } finally {
+      // Blob is released when the temporary image is closed.
+    }
+  }
+
   $("pipeline-save-page").addEventListener("click", async () => {
     const button = $("pipeline-save-page");
     try {
@@ -1294,9 +1350,12 @@
       let path = history.layout?.output?.image_path || history.typeset?.output?.image_path || "";
       const layoutDraft = current === "layout" ? parseEditor("pipeline-input") : stageDrafts.get(draftKey("layout"))?.input;
       const pairDraft = current === "extract_translate" ? parseEditor("pipeline-input") : stageDrafts.get(draftKey("extract_translate"))?.input;
-      if (current === "layout" && Array.isArray(layoutDraft?.regions) && layoutDraft.regions.length) {
-        const rendered = await runStage("layout", { input: layoutDraft });
-        path = rendered.image_path || path;
+      const exportManualPreview = current === "layout" &&
+        Array.isArray(layoutDraft?.regions) && layoutDraft.regions.length > 0;
+      if (exportManualPreview) {
+        // Use the clean background plus the browser-rendered text layer from Manual Edit.
+        path = layoutDraft.image_path || history.remove?.output?.image_path ||
+          history.extract?.output?.image_path || page()?.image_path || "";
       } else if (Array.isArray(pairDraft?.regions) && pairDraft.regions.length &&
                  (current === "extract_translate" || !path)) {
         const typesetInput = {
@@ -1324,6 +1383,7 @@
       canvas.width = bitmap.width; canvas.height = bitmap.height;
       const context = canvas.getContext("2d");
       context.drawImage(bitmap, 0, 0);
+      if (exportManualPreview) await drawManualPreviewText(context, bitmap, layoutDraft);
       bitmap.close();
       const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
       if (!webpBlob) throw new Error("ဒီ Browser မှာ WEBP ပြောင်းလို့မရပါ။");
