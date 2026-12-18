@@ -1041,6 +1041,22 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     min-height: 0 !important;
     height: 100% !important;
   }
+  body.project-open #pipeline-workbench #manual-studio .studio-toolbar {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    margin: 0 0 5px !important;
+  }
+  body.project-open #pipeline-workbench #manual-studio .studio-toolbar-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  body.project-open #pipeline-workbench #manual-studio .studio-toolbar-actions button {
+    min-height: 28px !important;
+    padding: 4px 7px !important;
+    font-size: 9px !important;
+  }
   body.project-open #pipeline-workbench #manual-studio .studio-layout {
     grid-template-columns: minmax(175px, 18%) minmax(0, 1fr) minmax(220px, 22%) !important;
     min-height: 0 !important;
