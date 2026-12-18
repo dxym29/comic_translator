@@ -1403,17 +1403,23 @@
       bitmap.close();
       const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
       if (!webpBlob) throw new Error("ဒီ Browser မှာ WEBP ပြောင်းလို့မရပါ။");
-      if (desktopSavePath && window.comicTranslator?.writeWebpFile) {
-        await window.comicTranslator.writeWebpFile(desktopSavePath, new Uint8Array(await webpBlob.arrayBuffer()));
+      if (desktopSavePath) {
+        if (!window.comicTranslator?.writeWebpFile) {
+          throw new Error("Desktop file-save bridge မတွေ့ပါ။ App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။");
+        }
+        const fileBytes = await webpBlob.arrayBuffer();
+        const saved = await window.comicTranslator.writeWebpFile(desktopSavePath, fileBytes);
+        if (!saved?.filePath || Number(saved.size) !== fileBytes.byteLength) {
+          throw new Error("WEBP ဖိုင်ရေးပြီးကြောင်း အတည်မပြုနိုင်ပါ။");
+        }
+        message("WEBP ဖိုင် သိမ်းပြီးပါပြီ — " + saved.filePath);
       } else {
         const objectUrl = URL.createObjectURL(webpBlob);
         const link = document.createElement("a");
         link.href = objectUrl; link.download = baseName + ".webp"; link.click();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        message("WEBP Download စတင်လိုက်ပါပြီ။");
       }
-      message(path === page()?.image_path
-        ? "မူရင်းပုံကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။"
-        : "ပြင်ဆင်ထားတဲ့ ဒီစာမျက်နှာကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။");
     } catch (error) { message("WEBP Export မအောင်မြင်ပါ — " + error.message, true); }
     finally { updatePageNavigation(); }
   });
