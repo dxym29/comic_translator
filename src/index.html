@@ -190,16 +190,7 @@
 
           <div class="stage-main">
             <section id="manual-studio" class="manual-studio">
-                            <div class="studio-toolbar workspace-edit-toolbar">
-                <div class="workspace-edit-title"><span class="eyebrow">EDIT WORKSPACE</span><strong>စာသားကို ရွေးပြီး ပြင်ဆင်ပါ</strong></div>
-                <div class="studio-toolbar-actions workspace-primary-actions">
-                  <button id="pipeline-save-visible" class="primary-button" type="button">💾 Save / Project Export</button>
-                  <button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button>
-                  <button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button>
-                </div>
-              </div>
-
-              <div class="studio-layout workspace-edit-grid">
+                            <div class="studio-layout workspace-edit-grid">
                 <aside class="studio-pairs">
                   <div class="studio-panel-heading">စာသားအတွဲ <small id="studio-pair-count">0</small></div>
                   <div id="studio-pair-list" class="studio-pair-list"><p class="studio-empty">OCR ပြီးနောက် စာသားအတွဲများ ပေါ်လာပါမည်။</p></div>
@@ -210,6 +201,11 @@
                     <button type="button" class="preview-mode-button" data-preview-mode="input">Original</button>
                     <button type="button" class="preview-mode-button active" data-preview-mode="output" aria-pressed="true">Output / Edit</button>
                     <button id="studio-fit" class="secondary-button preview-fit-button" type="button">Fit</button>
+                    <div class="studio-toolbar-actions workspace-primary-actions">
+                      <button id="pipeline-save-visible" class="primary-button" type="button">💾 Save / Project Export</button>
+                      <button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button>
+                      <button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button>
+                    </div>
                   </div>
                   <div class="studio-canvas-panel studio-input-canvas" data-preview-panel="input" hidden>
                     <div class="studio-canvas-heading"><strong>Original Preview · မူရင်းပုံ</strong></div>
