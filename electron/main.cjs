@@ -70,6 +70,33 @@ ipcMain.handle("comic:choose-export-path", async (event, options = {}) => {
   return result.canceled ? null : result.filePath;
 });
 
+ipcMain.handle("comic:choose-webp-path", async (event, defaultName) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showSaveDialog(owner, {
+    title: "Save single page as WEBP",
+    defaultPath: String(defaultName || "page.webp"),
+    buttonLabel: "Save WEBP",
+    filters: [{ name: "WEBP image", extensions: ["webp"] }]
+  });
+  return result.canceled ? null : result.filePath;
+});
+
+ipcMain.handle("comic:write-webp-file", async (_event, filePath, bytes) => {
+  if (typeof filePath !== "string" || !filePath.trim() || !filePath.toLowerCase().endsWith(".webp")) {
+    throw new Error("Invalid WEBP destination.");
+  }
+  if (!(bytes instanceof Uint8Array) || bytes.length < 12) {
+    throw new Error("Invalid WEBP image data.");
+  }
+  const data = Buffer.from(bytes);
+  if (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP") {
+    throw new Error("The generated file is not a valid WEBP image.");
+  }
+  const fs = require("node:fs/promises");
+  await fs.writeFile(filePath, data);
+  return filePath;
+});
+
 ipcMain.handle("comic:show-export-in-folder", (event, filePath) => {
   if (typeof filePath !== "string" || !filePath.trim()) return false;
   shell.showItemInFolder(filePath);
