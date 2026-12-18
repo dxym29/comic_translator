@@ -322,6 +322,19 @@
     if (!host) return;
     const pairs = studioPairs();
     $("studio-pair-count").textContent = String(pairs.length);
+    // Keep a real pair selected whenever a page opens, so the editor is never
+    // left blank while translated text is available.
+    const selectedPair = pairs.find(pair => pair.id === studioSelectedId) || pairs[0] || null;
+    studioSelectedId = selectedPair ? selectedPair.id : "";
+    if (selectedPair) {
+      $("studio-selected-label").textContent = "ID " + selectedPair.id;
+      $("studio-source-text").value = selectedPair.sourceText;
+      $("studio-translation-text").value = selectedPair.translationText;
+    } else {
+      $("studio-selected-label").textContent = "မရွေးရသေးပါ";
+      $("studio-source-text").value = "";
+      $("studio-translation-text").value = "";
+    }
     host.replaceChildren();
     const add=document.createElement("button"); add.type="button"; add.className="studio-add-pair"; add.textContent="+ စာသားအတွဲအသစ်ထည့်ရန်"; add.addEventListener("click",addStudioPair); host.append(add);
     if (!pairs.length) { const empty=document.createElement("p"); empty.className="studio-empty"; empty.textContent="စာသားအတွဲမရှိသေးပါ။"; host.append(empty); return; }
@@ -441,7 +454,7 @@
     const overlay = $("typeset-drag-overlay"), image = $("pipeline-output-image");
     if (!overlay || !image) return;
     overlay.replaceChildren();
-    if (current !== "layout" || !image.naturalWidth || !image.clientWidth) {
+    if (current !== "layout" || !image.naturalWidth || !image.clientWidth || !image.clientHeight) {
       overlay.hidden = true; return;
     }
     let input = {};
@@ -453,29 +466,50 @@
     const viewport = $("output-zoom-viewport");
     const imageRect = image.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
-    const scale = image.clientWidth / image.naturalWidth;
-    overlay.style.left = (imageRect.left - viewportRect.left + viewport.scrollLeft) + "px";
-    overlay.style.top = (imageRect.top - viewportRect.top + viewport.scrollTop) + "px";
-    overlay.style.width = image.clientWidth + "px";
-    overlay.style.height = image.clientHeight + "px";
+    // Match the actual bitmap area inside an object-fit:contain image element.
+    // The image element may be letterboxed; using clientWidth alone misaligns
+    // bubble overlays on tall comic pages.
+    const scale = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight);
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const imageOffsetX = (image.clientWidth - renderedWidth) / 2;
+    const imageOffsetY = (image.clientHeight - renderedHeight) / 2;
+    overlay.style.left = (imageRect.left - viewportRect.left + viewport.scrollLeft + imageOffsetX) + "px";
+    overlay.style.top = (imageRect.top - viewportRect.top + viewport.scrollTop + imageOffsetY) + "px";
+    overlay.style.width = renderedWidth + "px";
+    overlay.style.height = renderedHeight + "px";
     overlay.hidden = false;
     regions.forEach(region => {
       if (!region.translated_text) return;
       const box = document.createElement("div");
       box.className = "typeset-drag-box free-layout-box";
-      // The page image is rendered by the same Qt renderer used for PNG export.
-      // This DOM element is only a geometry handle; browser text metrics differ.
-      box.textContent = "";
-      box.setAttribute("aria-label", region.translated_text);
-      box.title = "ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
+      // Show the real Myanmar translation in the editable box. The clean
+      // image is underneath, so this text remains visible and can be edited.
+      const translatedText = String(region.translated_text || "").trim();
+      if (!translatedText) return;
+      box.textContent = translatedText;
+      box.setAttribute("aria-label", translatedText);
+      box.title = "စာသားကို ရွေးရန်၊ ဆွဲရွှေ့ရန်၊ ထောင့်လက်ကိုင်ဖြင့် အရွယ်ပြောင်းရန်";
       box.dataset.regionId = String(region.bubble_id || region.id || "");
       if (box.dataset.regionId === studioSelectedId) box.classList.add("selected");
       box.style.left = (Number(region.x || 0) * scale) + "px";
       box.style.top = (Number(region.y || 0) * scale) + "px";
       box.style.width = Math.max(24, Number(region.width || 0) * scale) + "px";
       box.style.height = Math.max(22, Number(region.height || 0) * scale) + "px";
-      box.style.fontFamily = $("typeset-font-family")?.value || "Noto Sans Myanmar";
-      box.style.fontSize = Math.max(9, Math.min(22, Number($("typeset-font-size")?.value || 42) * scale * 0.62)) + "px";
+      box.style.display = "flex";
+      box.style.alignItems = "center";
+      box.style.justifyContent = "center";
+      box.style.textAlign = input.alignment || "center";
+      box.style.whiteSpace = "pre-wrap";
+      box.style.overflowWrap = "anywhere";
+      box.style.overflow = "hidden";
+      box.style.padding = Math.max(1, 3 * scale) + "px";
+      box.style.lineHeight = String(Math.max(1, Number(input.line_spacing || 1)));
+      box.style.fontFamily = region.font_family || input.font_family || $("typeset-font-family")?.value || "Noto Sans Myanmar";
+      box.style.fontSize = Math.max(8, Math.min(48, Number(region.font_size || input.font_size || $("typeset-font-size")?.value || 42) * scale * Number(region.font_scale || 1))) + "px";
+      box.style.color = region.text_color || input.text_color || "#171717";
+      const outline = region.outline_color || input.outline_color || "#ffffff";
+      box.style.textShadow = "-1px 0 " + outline + ", 1px 0 " + outline + ", 0 -1px " + outline + ", 0 1px " + outline;
       box.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -500,6 +534,7 @@
             region.font_scale = Math.max(0.15, Math.min(8, originalFontScale * factor));
             box.style.width = (region.width * scale) + "px";
             box.style.height = (region.height * scale) + "px";
+            box.style.fontSize = Math.max(8, Math.min(48, Number(input.font_size || $("typeset-font-size")?.value || 42) * scale * region.font_scale)) + "px";
           } else {
             region.x = Math.max(0, Math.round(ox + (e.clientX - sx) / scale));
             region.y = Math.max(0, Math.round(oy + (e.clientY - sy) / scale));
@@ -613,8 +648,11 @@
     const cleanPath = history.remove?.output?.image_path || history.extract?.output?.image_path || source;
     // Manual Review must display the already-rendered Typeset page from Auto Run.
     // The layout stage is only created after the user edits; before that, use Typeset output.
+    // Free Layout must use the cleaned source as its canvas. Myanmar text is
+    // rendered as editable DOM overlays; using a previously typeset bitmap here
+    // would hide edits or duplicate the translated text.
     const outPath = current === "layout"
-      ? (history.layout?.output?.image_path || history.typeset?.output?.image_path || cleanPath)
+      ? (input.image_path || history.remove?.output?.image_path || history.extract?.output?.image_path || source)
       : (current === "typeset" ? (history.typeset?.output?.image_path || cleanPath) : (imagePath(output) || cleanPath));
     setPreview("pipeline-input-image", "pipeline-input-empty", originalPath, "မူရင်းစာမျက်နှာ ပုံမရှိသေးပါ");
     setPreview("pipeline-output-image", "pipeline-output-empty", outPath, "Output preview မရှိသေးပါ");
