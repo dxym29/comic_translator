@@ -1334,12 +1334,19 @@
       'px;height:' + bitmap.height + 'px;overflow:hidden">' + markup.join("") +
       '</div></foreignObject></svg>';
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const svgUrl = URL.createObjectURL(blob);
     try {
-      const textLayer = await createImageBitmap(blob);
-      context.drawImage(textLayer, 0, 0);
-      textLayer.close();
+      // HTMLImageElement is more reliable than createImageBitmap for SVG
+      // foreignObject text layers in packaged Chromium/Electron builds.
+      const textLayer = new Image();
+      await new Promise((resolve, reject) => {
+        textLayer.onload = resolve;
+        textLayer.onerror = () => reject(new Error("Manual Preview စာသား Layer ကို ပုံအဖြစ် ပြောင်းမရပါ။"));
+        textLayer.src = svgUrl;
+      });
+      context.drawImage(textLayer, 0, 0, bitmap.width, bitmap.height);
     } finally {
-      // Blob is released when the temporary image is closed.
+      URL.revokeObjectURL(svgUrl);
     }
   }
 
