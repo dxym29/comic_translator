@@ -623,6 +623,11 @@ body.project-open .workspace-stage-workspace > .stage-main {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   overflow: hidden !important;
 }
 body.project-open #manual-studio {
