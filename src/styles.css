@@ -2439,3 +2439,44 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     margin-top: 3px !important;
   }
 }
+
+
+/* Keep the existing processing / manual-review stage switch visible and clear. */
+@media (min-width: 1000px) {
+  body.project-open #manual-studio .studio-menu {
+    display: flex !important;
+    flex: 0 0 27px !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    margin: 0 0 3px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.project-open #manual-studio .studio-menu button {
+    display: inline-flex !important;
+    align-items: center !important;
+    min-height: 24px !important;
+    margin: 0 !important;
+    padding: 3px 10px !important;
+    border: 1px solid #414956 !important;
+    border-radius: 6px !important;
+    background: #202631 !important;
+    color: #c2c8d2 !important;
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+  body.project-open #manual-studio .studio-menu button.active {
+    border-color: #c6a36a !important;
+    background: #342d22 !important;
+    color: #f0d4a1 !important;
+  }
+  body.project-open #manual-studio .typeset-drag-box.free-layout-box {
+    font-family: "Noto Sans Myanmar", sans-serif;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #171717;
+    text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff;
+  }
+}
