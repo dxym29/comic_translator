@@ -1049,3 +1049,59 @@ body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
     pointer-events: none !important;
   }
 }
+
+
+/* Keep the Auto / Manual stage switch in the top process row so the canvas
+   gets the vertical space previously used by the separate navigation row. */
+@media (min-width: 901px) {
+  body.project-open .workspace-process-panel .workspace-stage-switch {
+    display: flex !important;
+    order: 0 !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 28px !important;
+    margin: 0 auto 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body.project-open .workspace-process-panel .workspace-stage-switch button {
+    min-height: 27px !important;
+    margin: 0 !important;
+    padding: 4px 10px !important;
+    border: 1px solid #414b59 !important;
+    border-radius: 6px !important;
+    background: #1c2430 !important;
+    color: #c6ced9 !important;
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+  body.project-open .workspace-process-panel .workspace-stage-switch button.active {
+    border-color: #c6a36a !important;
+    background: #342d22 !important;
+    color: #f1d4a2 !important;
+  }
+
+  /* Make the page image fill the preview width and scroll vertically when
+     its natural page height is taller than the editing viewport. */
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
+    display: block !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    scrollbar-gutter: stable !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    object-fit: contain !important;
+    object-position: top center !important;
+  }
+}
