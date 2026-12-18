@@ -186,7 +186,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 #input-zoom-viewport{position:relative}
 .typeset-drag-overlay{position:absolute;top:0;left:0;z-index:5;pointer-events:none}
-.typeset-drag-box{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px;border:1px dashed #e5bd72;border-radius:5px;background:rgba(18,20,25,.72);color:#fff;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;cursor:move;touch-action:none;pointer-events:auto;user-select:none;text-shadow:0 1px 2px #000}
+.typeset-drag-box{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px;border:1px dashed #e5bd72;border-radius:5px;background:rgba(18,20,25,.72);color:#fff;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:normal;word-break:keep-all;cursor:move;touch-action:none;pointer-events:auto;user-select:none;text-shadow:0 1px 2px #000}
 .typeset-drag-box:active{border:2px solid #f3cf8d;background:rgba(20,24,32,.9)}
 \n
 /* Manual editing studio */
