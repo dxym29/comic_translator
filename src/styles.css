@@ -1105,3 +1105,71 @@ body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
     object-position: top center !important;
   }
 }
+
+
+/* Compact the top controls so the preview canvas starts higher and gains
+   the vertical room that was previously consumed by oversized navigation. */
+@media (min-width: 901px) {
+  body.project-open #pipeline-workbench {
+    gap: 4px !important;
+    padding: 5px !important;
+  }
+  body.project-open .workspace-header {
+    flex: 0 0 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 2px 3px !important;
+  }
+  body.project-open .workspace-process-panel {
+    flex: 0 0 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    gap: 7px !important;
+  }
+  body.project-open .workspace-process-panel .workspace-stage-switch {
+    min-height: 22px !important;
+    gap: 4px !important;
+  }
+  body.project-open .workspace-process-panel .workspace-stage-switch button {
+    min-width: 0 !important;
+    min-height: 21px !important;
+    padding: 2px 7px !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+  body.project-open .workspace-process-panel #process-percent {
+    min-width: 38px !important;
+    font-size: 12px !important;
+  }
+  body.project-open .workspace-process-panel .process-controls {
+    gap: 4px !important;
+  }
+  body.project-open .workspace-process-panel .process-controls button {
+    min-width: 52px !important;
+    min-height: 22px !important;
+    padding: 2px 7px !important;
+    font-size: 8px !important;
+  }
+  body.project-open #manual-studio {
+    padding: 3px !important;
+  }
+  body.project-open #manual-studio .studio-toolbar {
+    flex-basis: 30px !important;
+    min-height: 30px !important;
+    margin-bottom: 4px !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns.workspace-preview {
+    grid-template-rows: 24px minmax(0, 1fr) !important;
+    gap: 2px !important;
+  }
+  body.project-open #manual-studio .preview-mode-switch {
+    min-height: 24px !important;
+    gap: 4px !important;
+  }
+  body.project-open #manual-studio .preview-mode-switch .preview-mode-button,
+  body.project-open #manual-studio .preview-fit-button {
+    min-height: 22px !important;
+    padding: 2px 9px !important;
+    font-size: 8px !important;
+  }
+}
