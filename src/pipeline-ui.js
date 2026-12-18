@@ -1302,7 +1302,7 @@
     for (const box of boxes) {
       const id = String(box.dataset.regionId || "");
       const region = layoutInput.regions.find(item => String(item.bubble_id || item.id || "") === id);
-      const text = String(region?.translated_text || "");
+      const text = String(region?.translated_text || "").trim();
       const textNode = box.firstChild;
       if (!region || !text.trim() || !textNode || textNode.nodeType !== Node.TEXT_NODE) continue;
 
