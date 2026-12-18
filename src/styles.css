@@ -214,2269 +214,719 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:1100px){.studio-layout{grid-template-columns:180px minmax(250px,1fr)}.studio-inspector{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
 @media(max-width:760px){.studio-layout{grid-template-columns:1fr}.studio-pair-list{max-height:180px;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-inspector{display:block}.studio-toolbar{align-items:flex-start;flex-direction:column}}
 \n.studio-menu{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid #343b47}.studio-menu button{margin:0;padding:7px 12px;border:1px solid #3b414d;border-radius:6px;background:#1c222c;color:#c9d0da;font-size:10px;cursor:pointer}.studio-menu button:hover{border-color:#d6ad70;color:#f0d3a0}\n
-/* Studio canvas redesign: reclaim the empty app sidebar and use a true side-by-side preview */
-body:has(#pipeline-workbench:not([hidden])) .sidebar{display:none}body:has(#pipeline-workbench:not([hidden])) .main-content{max-width:none;padding:18px 24px;width:100%}body:has(#pipeline-workbench:not([hidden])) .pipeline-workbench{margin-top:0;padding:14px;width:100%}body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:minmax(190px,220px) minmax(0,1fr);gap:12px}
-.studio-layout{grid-template-columns:minmax(170px,195px) minmax(0,1fr) minmax(210px,235px);gap:10px}
-.studio-preview-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
-.studio-preview-columns>.studio-canvas-panel{min-width:0}
-.studio-preview-columns .zoom-viewport{height:min(66vh,720px);max-height:none;min-height:300px;overflow:auto;position:relative}
-.studio-preview-columns .zoom-viewport img{width:100%;height:auto;max-width:none}
-#output-zoom-viewport{position:relative}
-#output-zoom-viewport .typeset-drag-overlay{position:absolute;top:0;left:0;pointer-events:none}
-#output-zoom-viewport .typeset-drag-box{pointer-events:auto}
-.studio-inspector{position:sticky;top:8px}
-.studio-font-control{grid-template-columns:minmax(0,1fr) 74px}
-.studio-font-control select{font-size:10px}
-.studio-toolbar{margin-bottom:8px}
-.studio-output-preview{display:none}
-@media(max-width:1250px){.studio-layout{grid-template-columns:170px minmax(0,1fr)}.studio-inspector{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-inspector .studio-panel-heading,.studio-inspector .settings-hint{grid-column:1/-1}}
-@media(max-width:900px){body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:1fr}.studio-layout{grid-template-columns:1fr}.studio-preview-columns{grid-template-columns:1fr}.studio-preview-columns .zoom-viewport{height:55vh}.studio-inspector{display:block}}
-
-/* Full-width studio: explicit project-open state (no :has selector dependency) */
-body.project-open .app-shell{display:block;min-height:100vh}
-body.project-open .app-shell>.sidebar{display:none!important}
-body.project-open .app-shell>.main-content{display:block;width:100%;max-width:none;margin:0;padding:14px 18px 24px}
-body.project-open .topbar{display:none}
-body.project-open .pipeline-workbench{width:100%;max-width:none;margin:0;padding:14px}
-body.project-open .pipeline-workbench>.section-heading{margin-bottom:10px}
-body.project-open .stage-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
-body.project-open .stage-sidebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 12px}
-body.project-open .stage-sidebar h3{margin:0;white-space:nowrap}
-body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-body.project-open .stage-sidebar .pipeline-stage{min-height:42px;grid-template-columns:20px minmax(0,1fr);padding:6px;gap:2px 5px}
-body.project-open .stage-sidebar .pipeline-stage-title{font-size:10px}
-body.project-open .stage-sidebar .pipeline-stage-status{font-size:9px}
-body.project-open .stage-sidebar .pipeline-manual-actions{display:flex;gap:6px;margin:0}
-body.project-open .stage-sidebar .pipeline-manual-actions button{width:auto;white-space:nowrap;padding:8px 10px;font-size:10px}
-body.project-open .stage-main{padding:12px;min-width:0}
-body.project-open .studio-layout{grid-template-columns:minmax(180px,210px) minmax(0,1fr) minmax(230px,270px);gap:12px}
-body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-body.project-open .studio-preview-columns .zoom-viewport{height:calc(100vh - 330px);min-height:360px;max-height:780px}
-body.project-open .studio-pair-list{max-height:calc(100vh - 390px)}
-body.project-open .studio-inspector{position:sticky;top:8px}
-body.project-open .studio-inspector textarea{min-height:105px;font-size:12px}
-body.project-open .studio-inspector #studio-translation-text{min-height:150px}
-body.project-open .studio-font-control{grid-template-columns:minmax(0,1fr) 82px}
-body.project-open .studio-font-control select{min-height:38px;font-size:11px}
-body.project-open .studio-toolbar strong{font-size:13px}
-@media(max-width:1150px){
- body.project-open .stage-sidebar{grid-template-columns:1fr}
- body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(3,minmax(0,1fr))}
- body.project-open .stage-sidebar .pipeline-manual-actions{display:flex}
- body.project-open .studio-layout{grid-template-columns:170px minmax(0,1fr)}
- body.project-open .studio-inspector{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:10px}
- body.project-open .studio-inspector .studio-panel-heading,body.project-open .studio-inspector .settings-hint{grid-column:1/-1}
-}
-@media(max-width:850px){
- body.project-open .studio-layout{grid-template-columns:1fr}
- body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
- body.project-open .studio-pair-list{max-height:180px;grid-template-columns:repeat(3,minmax(0,1fr))}
- body.project-open .studio-inspector{display:block}
-}
-@media(max-width:620px){
- body.project-open .studio-preview-columns{grid-template-columns:1fr}
- body.project-open .studio-preview-columns .zoom-viewport{height:60vh}
-}
-
-body.project-open .studio-font-refresh{margin:-2px 0 10px;padding:7px 9px;font-size:10px;justify-self:start}body.project-open .typeset-drag-box.selected{background:rgba(38,32,23,.18);border:2px solid #f4cf91}body.project-open .studio-preview-columns .zoom-viewport img{display:block;width:100%;height:auto;max-width:none;object-fit:contain;margin:0 auto}
 
 
-/* Definitive project editor layout: stage navigation is a horizontal menu, never a sidebar. */
-body.project-open .app-shell,
-body.project-open .app-shell>.main-content{display:block!important;width:100%!important;max-width:none!important;margin:0!important}
-body.project-open .app-shell>.sidebar{display:none!important}
-body.project-open .main-content{padding:8px 10px 20px!important}
-body.project-open .pipeline-workbench{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:8px!important}
-body.project-open .stage-workspace{display:block!important;width:100%!important;margin:8px 0 0!important}
-body.project-open .stage-sidebar{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;min-width:0!important;margin:0 0 10px!important;padding:8px 10px!important}
-body.project-open .stage-sidebar h3{display:none!important}
-body.project-open .stage-sidebar .pipeline-stage-list{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;gap:7px!important;margin:0!important}
-body.project-open .stage-sidebar .pipeline-stage{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;min-height:40px!important;padding:7px 10px!important;white-space:nowrap!important}
-body.project-open .stage-sidebar .pipeline-stage-number{flex:0 0 auto!important}
-body.project-open .stage-sidebar .pipeline-stage-title{font-size:11px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-body.project-open .stage-sidebar .pipeline-stage-status{font-size:9px!important;white-space:nowrap!important}
-body.project-open .stage-sidebar .pipeline-manual-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:7px!important;width:100%!important;margin:0!important}
-body.project-open .stage-sidebar .pipeline-manual-actions button{width:auto!important;min-width:105px!important;margin:0!important}
-body.project-open .stage-main{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:10px!important}
-body.project-open #manual-studio{width:100%!important;max-width:none!important}
-body.project-open .studio-layout{display:grid!important;grid-template-columns:minmax(0,1fr) 225px!important;grid-template-areas:"pairs inspector" "previews inspector"!important;gap:10px 12px!important;width:100%!important;align-items:start!important}
-body.project-open .studio-pairs{grid-area:pairs!important;min-width:0!important;width:100%!important}
-body.project-open .studio-pair-list{display:flex!important;flex-direction:row!important;gap:8px!important;max-height:118px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 2px!important}
-body.project-open .studio-pair-list>*{flex:0 0 150px!important;min-width:150px!important;max-width:190px!important}
-body.project-open .studio-preview-columns{grid-area:previews!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;min-width:0!important}
-body.project-open .studio-preview-columns>.studio-canvas-panel{width:100%!important;min-width:0!important;max-width:none!important}
-body.project-open .studio-preview-columns .zoom-viewport{height:calc(100vh - 310px)!important;min-height:480px!important;max-height:900px!important;width:100%!important;overflow:auto!important}
-body.project-open .studio-preview-columns .zoom-viewport img{display:block!important;width:100%!important;height:auto!important;max-width:none!important;object-fit:contain!important}
-body.project-open .studio-inspector{grid-area:inspector!important;position:sticky!important;top:8px!important;width:225px!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:9px!important}
-body.project-open .studio-inspector textarea{width:100%!important;min-height:100px!important}
-body.project-open .studio-inspector #studio-translation-text{min-height:155px!important}
-body.project-open .studio-font-control{display:grid!important;grid-template-columns:minmax(0,1fr) 70px!important;gap:7px!important}
-body.project-open .studio-toolbar{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important}
-body.project-open .studio-menu{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important}
-@media(max-width:760px){
- body.project-open .stage-sidebar .pipeline-stage-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- body.project-open .studio-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"pairs" "previews" "inspector"!important}
- body.project-open .studio-preview-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- body.project-open .studio-inspector{position:static!important;width:100%!important}
- body.project-open .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:360px!important}
+/* =========================================================
+   PROJECT WORKSPACE — single coherent layout system
+   Legacy project-open overrides removed to avoid CSS fights.
+   ========================================================= */
+html, body { min-width: 0; }
+body.project-open {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open .app-shell {
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open .app-shell > .sidebar,
+body.project-open .main-content > .topbar,
+body.project-open .main-content > .welcome-panel,
+body.project-open .main-content > .projects-section,
+body.project-open .main-content > #project-workspace,
+body.project-open .main-content > .info-grid,
+body.project-open .main-content > footer { display: none !important; }
+body.project-open .app-shell > .main-content {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open #pipeline-workbench {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 100vh !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  background: #11151c !important;
+}
+body.project-open #pipeline-workbench *,
+body.project-open #manual-studio,
+body.project-open #manual-studio * { min-width: 0; box-sizing: border-box; }
+
+/* Header: one tidy navigation bar; rarely-used actions live in menus. */
+.workspace-header {
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 2px 6px;
+  border-bottom: 1px solid #303744;
+  overflow: visible;
+  z-index: 40;
+}
+.workspace-head-title { flex: 0 0 170px; min-width: 0; }
+.workspace-head-title .eyebrow { font-size: 8px; letter-spacing: 1.2px; }
+.workspace-head-title h2 {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: #f1e3c9;
+  font-size: 15px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-head-controls {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.workspace-page-nav {
+  display: flex;
+  flex: 1 1 300px;
+  align-items: center;
+  gap: 7px;
+  min-width: 210px;
+  max-width: 470px;
+}
+.workspace-page-nav .page-select-label {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 110px;
+  color: #929baa;
+  font-size: 8px;
+}
+.workspace-page-nav select,
+.workspace-head-controls .chapter-label select {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 7px;
+  border: 1px solid #3a4351;
+  border-radius: 6px;
+  background: #171d27;
+  color: #e8edf4;
+  font-size: 10px;
+}
+.workspace-page-count {
+  flex: 0 0 auto;
+  color: #e5c48d;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.page-picker-actions { display: flex; gap: 3px; }
+.page-picker-actions button {
+  width: 28px;
+  height: 29px;
+  min-height: 29px;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+}
+.workspace-head-controls .chapter-label {
+  display: grid;
+  flex: 0 1 145px;
+  gap: 2px;
+  min-width: 105px;
+  color: #929baa;
+  font-size: 8px;
+}
+.workspace-head-controls > #add-chapter {
+  flex: 0 0 auto;
+  min-height: 30px;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.workspace-back-button {
+  flex: 0 0 auto;
+  min-height: 30px;
+  margin: 0;
+  padding: 5px 9px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.workspace-menu {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 41;
+}
+.workspace-menu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid #46505e;
+  border-radius: 6px;
+  background: #1c2430;
+  color: #e3c28c;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  list-style: none;
+  white-space: nowrap;
+}
+.workspace-menu > summary::-webkit-details-marker { display: none; }
+.workspace-menu[open] > summary {
+  border-color: #c5a16a;
+  background: #30291e;
+}
+.workspace-menu-panel {
+  position: absolute;
+  top: 36px;
+  right: 0;
+  display: grid;
+  gap: 9px;
+  width: 290px;
+  max-width: min(420px, calc(100vw - 24px));
+  max-height: min(72vh, 620px);
+  padding: 12px;
+  border: 1px solid #46505e;
+  border-radius: 9px;
+  background: #171d27;
+  box-shadow: 0 16px 45px #000b;
+  overflow: auto;
+  z-index: 100;
+}
+.workspace-import-panel { width: 310px; }
+.workspace-export-panel { width: 320px; }
+.workspace-settings-panel { width: 360px; }
+.workspace-tools-panel { width: 300px; }
+.workspace-log-panel { width: min(480px, calc(100vw - 24px)); }
+.workspace-menu-panel .file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px dashed #6d5b40;
+  border-radius: 7px;
+  color: #e2c28e;
+  cursor: pointer;
+  font-size: 10px;
+}
+.workspace-menu-panel .file-picker input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  color: #aeb6c2;
+  font-size: 9px;
+}
+.workspace-menu-panel .engine-select-label,
+.workspace-menu-panel .manual-settings-grid label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #aeb6c2;
+  font-size: 10px;
+}
+.workspace-menu-panel select,
+.workspace-menu-panel input:not([type="color"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid #3b4553;
+  border-radius: 6px;
+  background: #101721;
+  color: #edf1f6;
+  font: inherit;
+  font-size: 10px;
+}
+.workspace-menu-panel button {
+  min-height: 30px;
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 9px;
+}
+.workspace-menu-panel .export-destination-control {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.workspace-menu-panel .export-destination-control small {
+  color: #98a2b0;
+  font-size: 9px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.workspace-menu-panel .file-download {
+  margin: 0;
+}
+.workspace-settings-panel #typeset-settings-panel:not([hidden]) {
+  display: block !important;
+  margin: 4px 0 0;
+  padding: 10px;
+}
+.workspace-settings-panel .manual-settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.workspace-settings-panel .manual-settings-grid input[type="color"] {
+  width: 100%;
+  height: 30px;
+  padding: 2px;
+}
+.workspace-tools-panel .advanced-editor {
+  margin: 0;
+}
+.workspace-tools-panel .advanced-editor > summary {
+  padding: 9px 10px;
+  border: 1px solid #394352;
+  border-radius: 6px;
+  color: #d9bd8c;
+  font-size: 9px;
+  cursor: pointer;
+}
+.workspace-tools-panel .pipeline-editors {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding-top: 8px;
+}
+.workspace-tools-panel .pipeline-editors label {
+  display: grid;
+  gap: 4px;
+  color: #aeb6c2;
+  font-size: 9px;
+}
+.workspace-tools-panel .pipeline-editors textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  background: #101721;
+  color: #dfe5ed;
+  border: 1px solid #394352;
+  border-radius: 6px;
+  padding: 8px;
+  font: 9px/1.5 Consolas, monospace;
+}
+.workspace-log-panel { padding: 0; }
+.workspace-log-panel .auto-run-log-panel {
+  display: block;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.workspace-log-panel #auto-run-log {
+  max-height: min(55vh, 420px);
+  overflow: auto;
 }
 
+/* Process row: high-level progress controls only. */
+body.project-open .workspace-process-panel {
+  display: grid !important;
+  flex: 0 0 48px !important;
+  grid-template-columns: minmax(170px, 260px) minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  border: 1px solid #3b414d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.workspace-process-panel .process-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.workspace-process-panel .process-heading > div { min-width: 0; display: grid; gap: 2px; }
+.workspace-process-panel .process-heading .eyebrow { font-size: 7px; line-height: 1; }
+.workspace-process-panel #process-status {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #d5dae2;
+  font-size: 9px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-process-panel #process-percent {
+  flex: 0 0 auto;
+  color: #e3c18a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.workspace-process-panel .progress-track {
+  width: 100%;
+  height: 7px;
+  margin: 0;
+}
+.workspace-process-panel .process-meta { display: none; }
+.workspace-process-panel .process-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin: 0;
+}
+.workspace-process-panel .process-controls button {
+  min-height: 30px;
+  margin: 0;
+  padding: 5px 9px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.workspace-process-panel #pipeline-auto { margin: 0; }
 
-/* Per-item delete controls for OCR and translation review lists */
-.manual-text-row{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:12px;border:1px solid #343a46;border-radius:9px;background:#1b1f27}
-.manual-text-row>span{grid-column:1/-1;font-weight:700;color:#d9bb89}
-.manual-text-row textarea{grid-column:1/-1;width:100%;min-width:0}
-.manual-text-delete{grid-column:2;justify-self:end;border:1px solid #75433f;background:#30201f;color:#e8aaa1;border-radius:6px;padding:7px 11px;font:inherit;font-size:10px;cursor:pointer}
-.manual-text-delete:hover{background:#492825;border-color:#a35d55}
+/* Editing area: page-sized preview first, pair list and editor at its sides. */
+body.project-open .workspace-stage-workspace {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open .workspace-stage-workspace > .stage-sidebar { display: none !important; }
+body.project-open .workspace-stage-workspace > .stage-main {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 7px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio .studio-menu {
+  display: flex !important;
+  flex: 0 0 28px !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px !important;
+  margin: 0 0 5px !important;
+  padding: 0 0 5px !important;
+}
+body.project-open #manual-studio .studio-menu button {
+  min-height: 25px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid #414b59;
+  border-radius: 6px;
+  background: #1c2430;
+  color: #c6ced9;
+  cursor: pointer;
+  font-size: 9px;
+}
+body.project-open #manual-studio .studio-menu button.active {
+  border-color: #c6a36a;
+  background: #342d22;
+  color: #f1d4a2;
+}
+body.project-open #manual-studio .studio-toolbar {
+  display: flex !important;
+  flex: 0 0 34px !important;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px !important;
+  margin: 0 0 6px !important;
+}
+.workspace-edit-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workspace-edit-title .eyebrow { font-size: 8px; white-space: nowrap; }
+.workspace-edit-title strong { color: #cbd2dc; font-size: 10px; }
+.workspace-primary-actions { display: flex; align-items: center; gap: 5px; }
+.workspace-primary-actions button { min-height: 28px; margin: 0; padding: 4px 10px; font-size: 9px; }
+body.project-open #manual-studio .studio-layout.workspace-edit-grid {
+  display: grid !important;
+  flex: 1 1 0 !important;
+  grid-template-columns: minmax(180px, 18vw) minmax(0, 1fr) minmax(315px, 26vw) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "pairs preview editor" !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio .studio-pairs {
+  grid-area: pairs !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 9px !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio .studio-pair-list {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-content: start !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  gap: 6px !important;
+}
+body.project-open #manual-studio .studio-pair {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 74px;
+  padding: 8px;
+  text-align: left;
+}
+body.project-open #manual-studio .studio-pair span {
+  display: block;
+  max-height: 36px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+body.project-open #manual-studio .studio-preview-columns.workspace-preview {
+  grid-area: preview !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: 32px minmax(0, 1fr) !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio .preview-mode-switch {
+  display: flex !important;
+  grid-row: 1 !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+}
+.preview-mode-switch .preview-mode-button {
+  min-height: 27px;
+  margin: 0;
+  padding: 4px 13px;
+  border: 1px solid #414b59;
+  border-radius: 6px;
+  background: #1c2430;
+  color: #bfc8d4;
+  cursor: pointer;
+  font-size: 9px;
+}
+.preview-mode-switch .preview-mode-button.active {
+  border-color: #c6a36a;
+  background: #342d22;
+  color: #f1d4a2;
+}
+.preview-fit-button { min-height: 27px; margin: 0 0 0 auto; padding: 4px 10px; font-size: 9px; }
+body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  overflow: hidden !important;
+}
+body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel[hidden] { display: none !important; }
+body.project-open #manual-studio .studio-canvas-heading {
+  flex: 0 0 22px;
+  min-height: 22px;
+  margin: 0 0 4px;
+}
+body.project-open #manual-studio .studio-canvas-heading strong { font-size: 10px; }
+body.project-open #manual-studio .studio-canvas-heading small { display: none; }
+body.project-open #manual-studio .studio-preview-columns .zoom-tools {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  min-height: 28px;
+  margin: 0 0 5px;
+}
+body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  background: #0c1119;
+}
+body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
+  display: block !important;
+  flex: 1 1 auto;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+body.project-open #manual-studio #typeset-drag-overlay {
+  position: absolute !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+}
+body.project-open #manual-studio .typeset-drag-box.free-layout-box {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px !important;
+  border: 1px dashed rgba(214,160,79,.8) !important;
+  border-radius: 3px !important;
+  background: rgba(255,255,255,.12) !important;
+  color: #171717 !important;
+  font-family: "Noto Sans Myanmar", sans-serif !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+  cursor: move !important;
+  box-sizing: border-box !important;
+}
+body.project-open #manual-studio .typeset-drag-box.free-layout-box.selected {
+  border: 2px solid #f0c77d !important;
+  background: rgba(247,216,164,.24) !important;
+}
+body.project-open #manual-studio .studio-inspector {
+  grid-area: editor !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 10px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+body.project-open #manual-studio .studio-inspector .studio-panel-heading { margin-bottom: 2px; }
+body.project-open #manual-studio .studio-inspector > label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  color: #b9c2ce;
+  font-size: 10px;
+}
+body.project-open #manual-studio .studio-inspector textarea {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 92px !important;
+  height: clamp(92px, 15vh, 170px) !important;
+  resize: vertical;
+  font: 12px/1.7 "Noto Sans Myanmar", "Segoe UI", sans-serif !important;
+}
+body.project-open #manual-studio .studio-inspector #studio-translation-text {
+  min-height: 135px !important;
+  height: clamp(135px, 22vh, 240px) !important;
+  font-size: 13px !important;
+}
+body.project-open #manual-studio .studio-font-control {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 92px !important;
+  gap: 8px !important;
+  margin-top: 1px;
+}
+body.project-open #manual-studio .studio-font-control label {
+  display: grid;
+  gap: 5px;
+  color: #aeb6c2;
+  font-size: 9px;
+}
+body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.workspace-status {
+  flex: 0 0 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 2px 5px;
+  overflow: hidden;
+  color: #98a2b0;
+  font-size: 9px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.pipeline-manual-actions #pipeline-save-page{border-color:#8b744f;color:#f0d3a2}
-.pipeline-manual-actions #pipeline-save-page:disabled{opacity:.45;cursor:not-allowed}
-
-
-/* Make per-region delete controls unmistakably visible in the manual OCR/translation lists. */
-.manual-text-row .manual-text-delete{
-  display:inline-flex!important;
-  grid-column:1/-1!important;
-  justify-self:start!important;
-  align-items:center;
-  min-height:34px;
-  margin-top:2px;
-  padding:8px 13px;
-  font-size:11px;
-  font-weight:700;
-  visibility:visible!important;
-  opacity:1!important;
-  z-index:1;
+/* Menus close one another and dismiss on outside click. */
+@media (max-width: 1100px) {
+  body.project-open #pipeline-workbench { overflow: auto !important; }
+  .workspace-header { height: auto; flex-basis: auto; flex-wrap: wrap; padding-bottom: 8px; }
+  .workspace-head-title { flex-basis: 100%; }
+  .workspace-head-controls { justify-content: flex-start; flex-wrap: wrap; }
+  .workspace-process-panel { grid-template-columns: 1fr auto !important; height: auto !important; flex-basis: auto !important; }
+  .workspace-process-panel .progress-track { grid-column: 1 / -1; grid-row: 2; }
+  .workspace-stage-workspace { min-height: 650px !important; }
+  .workspace-edit-grid { grid-template-columns: 180px minmax(0,1fr) !important; grid-template-rows: minmax(420px,1fr) auto !important; }
+  .workspace-edit-grid .studio-inspector { grid-column: 1 / -1; grid-row: 2; }
+  .workspace-preview { grid-column: 2; grid-row: 1; }
 }
-#pipeline-save-page{white-space:nowrap;min-height:36px}
-
-/* Free Layout uses the real rendered PNG as its text layer; keep only editable outlines above it. */
-.typeset-drag-box.free-layout-box{background:rgba(18,20,25,.28);color:#fff;text-shadow:0 1px 2px #000;border:1px dashed rgba(229,189,114,.9)}
-.typeset-drag-box.free-layout-box.selected{background:rgba(18,20,25,.18);border:2px solid #f4cf91}
-
-.studio-add-pair{padding:8px 10px;border:1px solid #7d694b;border-radius:7px;background:#28231b;color:#f0d3a0;font-size:10px;cursor:pointer;text-align:left}.studio-pair-delete{display:inline-block!important;width:max-content;color:#e6a49c!important;border:1px solid #74423d;border-radius:5px;padding:3px 7px;font-size:9px!important;cursor:pointer}
-
-/* Keep the paired source/translation editor on step 1; typography controls belong only to Free Layout. */
-#manual-studio[data-stage="extract_translate"] .studio-font-control,#manual-studio[data-stage="extract_translate"] #studio-font-refresh{display:none!important}
-#manual-studio[data-stage="layout"] .studio-inspector>label{display:none!important}
-#manual-studio[data-stage="layout"] .studio-inspector .studio-font-control,#manual-studio[data-stage="layout"] .studio-inspector #studio-font-refresh{display:grid!important}
-
-/* Stage-specific workspaces: pair editing belongs to step 1, typography belongs to step 5. */
-#manual-studio[data-stage="remove"] .studio-pairs,#manual-studio[data-stage="remove"] .studio-inspector,#manual-studio[data-stage="typeset"] .studio-pairs,#manual-studio[data-stage="typeset"] .studio-inspector,#manual-studio[data-stage="layout"] .studio-pairs{display:none!important}
-#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(0,1fr) 235px!important;grid-template-areas:"previews inspector"!important}
-#manual-studio[data-stage="remove"] .studio-layout,#manual-studio[data-stage="typeset"] .studio-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"previews"!important}
-
-
-/* Project-wide auto workflow with a compact page picker and a single manual review stage. */
-.page-picker-bar{display:grid;grid-template-columns:minmax(260px,1fr) auto auto;align-items:center;gap:12px}
-.page-select-label{display:grid;gap:5px;color:#d9bd8a;font-size:11px}
-.page-select-label select{width:100%;min-width:0;padding:10px;background:#171c25;color:#f0f2f5;border:1px solid #444d5a;border-radius:7px}
-.page-picker-actions{display:flex;gap:6px}
-body:has(#pipeline-workbench:not([hidden])) .stage-workspace{grid-template-columns:minmax(0,1fr)!important}
-body:has(#pipeline-workbench:not([hidden])) .stage-sidebar{display:none!important}
-body:has(#pipeline-workbench:not([hidden])) .pipeline-manual-actions{display:none!important}
-#manual-studio .studio-menu{display:flex}
-#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(170px,210px) minmax(0,1fr) minmax(210px,235px)!important;grid-template-areas:none!important}
-#manual-studio[data-stage="layout"] .studio-pairs,
-#manual-studio[data-stage="layout"] .studio-inspector{display:block!important}
-#manual-studio[data-stage="layout"] .studio-inspector>label{display:grid!important}
-#manual-studio[data-stage="layout"] .studio-inspector .studio-font-control{display:grid!important}
-#manual-studio[data-stage="layout"] .studio-inspector #studio-font-refresh{display:block!important}
-#manual-studio[data-stage="layout"] .studio-preview-columns{grid-column:2;grid-row:1}
-#manual-studio[data-stage="layout"] .studio-inspector{grid-column:3;grid-row:1}
-#manual-studio[data-stage="layout"] .studio-pairs{grid-column:1;grid-row:1}
-.studio-toolbar-actions{flex-wrap:wrap}
-@media(max-width:1100px){#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(150px,190px) minmax(0,1fr)!important}#manual-studio[data-stage="layout"] .studio-inspector{grid-column:1/-1;grid-row:2}}
-@media(max-width:760px){.page-picker-bar{grid-template-columns:1fr}.page-picker-actions{justify-content:flex-end}#manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:1fr!important}#manual-studio[data-stage="layout"] .studio-preview-columns,#manual-studio[data-stage="layout"] .studio-inspector,#manual-studio[data-stage="layout"] .studio-pairs{grid-column:1;grid-row:auto}}
-
-
-/* Step 4 manual editor: make pair actions obvious and give the actual preview room. */
-#manual-studio[data-stage="layout"] .studio-layout{
-  display:grid!important;
-  grid-template-columns:minmax(205px,235px) minmax(0,1fr) minmax(225px,255px)!important;
-  grid-template-areas:none!important;
-  gap:10px!important;
-  align-items:start;
-}
-#manual-studio[data-stage="layout"] .studio-pairs,
-#manual-studio[data-stage="layout"] .studio-inspector{display:block!important;min-width:0}
-#manual-studio[data-stage="layout"] .studio-preview-columns{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:8px!important;
-  min-width:0;
-}
-#manual-studio[data-stage="layout"] .studio-preview-columns>*{min-width:0}
-#manual-studio[data-stage="layout"] .studio-inspector>label{display:grid!important}
-.studio-pair-actions{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 12px}
-.studio-pair-actions button,.studio-render-preview{width:100%;min-height:36px;margin:0;font-size:11px}
-.studio-pair-actions #studio-add-pair{background:#3b3020;color:#f3d29b;border-color:#96774c}
-.studio-pair-actions #studio-delete-pair{background:#30201f;color:#efb1a8;border-color:#75433f}
-.studio-pair-actions button:disabled{opacity:.4;cursor:not-allowed}
-.studio-render-preview{margin:0 0 12px!important}
-#studio-pair-list{max-height:70vh;overflow:auto}
-.studio-pair{width:100%;text-align:left}
-.studio-pair-delete{display:inline-flex!important;align-items:center}
-.studio-resize-handle{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border:2px solid #f2d092;border-radius:3px;background:#29231a;cursor:nwse-resize;touch-action:none;pointer-events:auto}
-.typeset-drag-box.free-layout-box{touch-action:none}
-@media(max-width:1250px){
-  body{min-width:0}
-  .main-content{padding-left:16px;padding-right:16px;max-width:none}
-  #manual-studio[data-stage="layout"] .studio-layout{
-    grid-template-columns:minmax(185px,220px) minmax(0,1fr)!important;
-  }
-  #manual-studio[data-stage="layout"] .studio-inspector{grid-column:1/-1;grid-row:2}
-  #manual-studio[data-stage="layout"] .studio-preview-columns{
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-column:2;grid-row:1;
-  }
-  #manual-studio[data-stage="layout"] .studio-output-canvas{order:-1}
-  #manual-studio[data-stage="layout"] .studio-preview-columns .zoom-viewport{height:62vh;min-height:360px}
-  #manual-studio[data-stage="layout"] .studio-inspector .studio-font-control{grid-template-columns:minmax(0,1fr) 110px}
-}
-@media(max-width:760px){
-  #manual-studio[data-stage="layout"] .studio-layout{grid-template-columns:minmax(0,1fr)!important}
-  #manual-studio[data-stage="layout"] .studio-pairs,
-  #manual-studio[data-stage="layout"] .studio-preview-columns,
-  #manual-studio[data-stage="layout"] .studio-inspector{grid-column:1;grid-row:auto}
-  #manual-studio[data-stage="layout"] .studio-pair-list{max-height:260px}
-}
-
-
-/* Manual Review: override legacy named-grid rules that pushed the studio into a narrow column. */
-body.project-open #manual-studio .studio-menu{
-  position:static!important;display:flex!important;flex-wrap:wrap!important;
-  align-items:center!important;gap:8px!important;margin:0 0 12px!important;
-  width:100%!important;clear:both!important;
-}
-body.project-open #manual-studio .studio-toolbar{
-  position:static!important;display:flex!important;flex-wrap:wrap!important;
-  align-items:center!important;justify-content:space-between!important;
-  width:100%!important;margin:0 0 12px!important;gap:10px!important;
-}
-body.project-open #manual-studio .studio-layout{
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  grid-template-areas:none!important;grid-auto-flow:row!important;
-  gap:12px!important;width:100%!important;min-width:0!important;
-  margin:0!important;align-items:start!important;
-}
-body.project-open #manual-studio .studio-pairs,
-body.project-open #manual-studio .studio-preview-columns,
-body.project-open #manual-studio .studio-inspector{
-  grid-area:auto!important;grid-column:1!important;grid-row:auto!important;
-  position:static!important;width:100%!important;max-width:none!important;
-  min-width:0!important;margin:0!important;
-}
-body.project-open #manual-studio .studio-pair-list{
-  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
-  gap:8px!important;max-height:130px!important;overflow-x:auto!important;
-  overflow-y:hidden!important;width:100%!important;
-}
-body.project-open #manual-studio .studio-pair-list>*{
-  flex:0 0 190px!important;min-width:190px!important;max-width:240px!important;
-}
-body.project-open #manual-studio .studio-preview-columns{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:12px!important;align-items:start!important;
-}
-body.project-open #manual-studio .studio-preview-columns>.studio-canvas-panel{
-  display:flex!important;flex-direction:column!important;
-  width:100%!important;max-width:none!important;min-width:0!important;
-}
-body.project-open #manual-studio .studio-preview-columns .zoom-viewport{
-  width:100%!important;height:calc(100vh - 330px)!important;
-  min-height:420px!important;max-height:850px!important;
-  overflow:auto!important;position:relative!important;
-}
-body.project-open #manual-studio .studio-preview-columns .zoom-viewport img{
-  display:block!important;width:100%!important;height:auto!important;
-  max-width:none!important;object-fit:contain!important;
-}
-body.project-open #manual-studio .studio-inspector{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:10px!important;align-items:start!important;
-}
-body.project-open #manual-studio .studio-inspector>.studio-panel-heading,
-body.project-open #manual-studio .studio-inspector>.studio-pair-actions,
-body.project-open #manual-studio .studio-inspector>#studio-render-preview,
-body.project-open #manual-studio .studio-inspector>.settings-hint{grid-column:1/-1!important}
-body.project-open #manual-studio .studio-inspector textarea{width:100%!important;min-height:100px!important}
-body.project-open #manual-studio .studio-inspector #studio-translation-text{min-height:130px!important}
-body.project-open #manual-studio .typeset-drag-box.free-layout-box{
-  box-sizing:border-box!important;background:rgba(18,20,25,.10)!important;
-  border:1px dashed rgba(229,189,114,.85)!important;
-}
-@media(max-width:850px){
-  body.project-open #manual-studio .studio-preview-columns{grid-template-columns:minmax(0,1fr)!important}
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport{height:65vh!important;min-height:340px!important}
-  body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
-}
-
-/* Keep the text-pair workspace inside the inspector instead of a separate full-width strip. */
-body.project-open #manual-studio .studio-layout{grid-template-columns:minmax(0,1fr)!important}
-body.project-open #manual-studio .studio-inspector{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:10px!important;align-items:start!important
-}
-body.project-open #manual-studio .studio-inspector>.studio-panel-heading,
-body.project-open #manual-studio .studio-inspector>.studio-pairs,
-body.project-open #manual-studio .studio-inspector>.settings-hint{grid-column:1/-1!important}
-body.project-open #manual-studio .studio-inspector>.studio-pairs{
-  display:block!important;width:100%!important;max-width:none!important;
-  min-width:0!important;margin:0!important;padding:10px!important;
-}
-body.project-open #manual-studio .studio-inspector .studio-pair-list{
-  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
-  gap:8px!important;max-height:150px!important;overflow-x:auto!important;
-  overflow-y:hidden!important;width:100%!important;
-}
-body.project-open #manual-studio .studio-inspector .studio-pair-list>*{
-  flex:0 0 190px!important;min-width:190px!important;max-width:240px!important;
-}
-body.project-open #manual-studio .studio-inspector .studio-pair{
-  min-height:94px!important;white-space:normal!important;text-align:left!important;
-}
-body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{display:inline-flex!important}
-@media(max-width:850px){
-  body.project-open #manual-studio .studio-inspector{grid-template-columns:minmax(0,1fr)!important}
-}
-
-/* Remote iPhone/iPad browser workspace */
 @media (max-width: 760px) {
-  html, body { min-width: 0; width: 100%; overflow-x: hidden; }
-  .app-shell { display: block; min-width: 0; }
-  .sidebar { display: none; }
-  .main-content { width: 100%; min-width: 0; padding: 12px; }
-  .topbar { gap: 8px; flex-wrap: wrap; }
-  .welcome-panel { grid-template-columns: 1fr; }
-  .workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .projects-section, .project-workspace, .pipeline-workbench,
-  #pipeline-workbench, .manual-studio, .studio-workspace { min-width: 0; width: 100%; }
-  .pipeline-preview-grid, .preview-grid, .studio-preview-grid { grid-template-columns: 1fr !important; }
-  .pipeline-preview-panel, .preview-panel { min-width: 0; width: 100%; }
-  .pipeline-preview-viewport, .preview-viewport { max-height: 65vh; }
-  .studio-toolbar, .pipeline-toolbar, .pipeline-stage-list { flex-wrap: wrap; }
-  button, select, input { max-width: 100%; }
+  body.project-open { position: static !important; height: auto !important; min-height: 100vh !important; overflow: auto !important; }
+  body.project-open .app-shell, body.project-open .app-shell > .main-content { height: auto !important; min-height: 100vh !important; overflow: visible !important; }
+  body.project-open #pipeline-workbench { height: auto !important; min-height: 100vh !important; overflow: visible !important; }
+  .workspace-head-controls { gap: 5px; }
+  .workspace-page-nav { flex-basis: 100%; max-width: none; }
+  .workspace-edit-grid { display: flex !important; flex-direction: column; }
+  .workspace-edit-grid .studio-pairs { max-height: 220px; }
+  .workspace-edit-grid .studio-preview-columns { min-height: 65vh; }
+  .workspace-edit-grid .studio-inspector { max-height: none; }
 }
-@media (max-width: 430px) {
-  .main-content { padding: 8px; }
-  .workflow { grid-template-columns: 1fr 1fr; }
-  .project-row { flex-wrap: wrap; }
-}
-
-
-/* iPhone-first remote workspace layout. Desktop/Electron rules remain unchanged. */
-@media (max-width: 760px) {
-  html { -webkit-text-size-adjust: 100%; }
-  body { min-width: 0 !important; overflow-x: hidden !important; }
-  body.project-open .main-content { padding: 8px !important; }
-  body.project-open .topbar { position: sticky; top: 0; z-index: 20; background: #111722; padding: 8px 2px; }
-  body.project-open .topbar h1 { font-size: 20px; }
-  body.project-open .engine-pill { display: none; }
-  body.project-open .section-heading { gap: 8px; align-items: center; flex-wrap: wrap; }
-  body.project-open .page-picker-bar { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 8px !important; }
-  body.project-open .page-picker-bar select,
-  body.project-open select,
-  body.project-open input:not([type="checkbox"]):not([type="file"]),
-  body.project-open textarea { font-size: 16px !important; min-height: 42px; }
-  body.project-open button,
-  body.project-open .file-picker { min-height: 42px; touch-action: manipulation; }
-  body.project-open .page-picker-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  body.project-open .page-picker-actions button { width: 100%; }
-  body.project-open .import-actions { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 8px !important; }
-  body.project-open .import-actions > * { min-width: 0; width: 100%; }
-  body.project-open .import-actions .export-destination-control { grid-column: 1/-1; }
-  body.project-open .export-destination-control { display: grid; grid-template-columns: 1fr; gap: 6px; }
-  body.project-open .pipeline-workbench { padding: 0 !important; }
-  body.project-open .pipeline-message,
-  body.project-open #pipeline-message { overflow-wrap: anywhere; }
-  body.project-open .studio-toolbar,
-  body.project-open .studio-toolbar-actions { display: flex !important; flex-wrap: wrap !important; gap: 7px !important; }
-  body.project-open .studio-toolbar button,
-  body.project-open .studio-toolbar-actions button { flex: 1 1 auto; }
-  body.project-open #manual-studio .studio-layout { display: flex !important; flex-direction: column !important; gap: 10px !important; }
-  body.project-open #manual-studio .studio-pairs,
-  body.project-open #manual-studio .studio-preview-columns,
-  body.project-open #manual-studio .studio-inspector { width: 100% !important; max-width: none !important; min-width: 0 !important; }
-  body.project-open #manual-studio .studio-pair-list { max-height: 170px !important; overflow-x: auto !important; overflow-y: hidden !important; }
-  body.project-open #manual-studio .studio-pair-list > * { flex: 0 0 min(78vw,270px) !important; min-width: min(78vw,270px) !important; }
-  body.project-open #manual-studio .studio-preview-columns { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 10px !important; }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport { height: 58vh !important; min-height: 280px !important; max-height: 620px !important; }
-  body.project-open #manual-studio .studio-inspector { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 9px !important; }
-  body.project-open #manual-studio .studio-inspector textarea { min-height: 105px !important; }
-  body.project-open #manual-studio .studio-inspector #studio-translation-text { min-height: 145px !important; }
-  body.project-open #manual-studio .typeset-drag-box,
-  body.project-open #manual-studio .studio-resize-handle { touch-action: none !important; }
-  body.project-open .pipeline-preview-grid,
-  body.project-open .ocr-preview-grid { grid-template-columns: minmax(0,1fr) !important; }
-  body.project-open .project-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
-  body.project-open .project-row-actions { display: flex; gap: 8px; }
-  body.project-open .project-row-actions button { flex: 1; }
-  body.project-open .project-dialog { width: calc(100vw - 16px); max-width: none; max-height: 92dvh; overflow: auto; }
-  body.project-open .project-dialog form { padding: 16px; }
-}
-@supports (padding: max(0px)) {
-  @media (max-width: 760px) {
-    body.project-open .main-content { padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
-  }
-}
-
-
-/* Compact single-screen project workspace: presentation-only layout overrides. */
-@media (min-width: 1000px) {
-  body.project-open {
-    overflow: hidden !important;
-  }
-  body.project-open .app-shell {
-    min-height: 100vh !important;
-    height: 100vh !important;
-    overflow: hidden !important;
-  }
-  body.project-open .sidebar {
-    display: none !important;
-  }
-  body.project-open .main-content {
-    width: 100% !important;
-    max-width: none !important;
-    height: 100vh !important;
-    min-height: 0 !important;
-    padding: 10px 14px !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-  body.project-open .topbar,
-  body.project-open .welcome-panel,
-  body.project-open .projects-section,
-  body.project-open .info-grid,
-  body.project-open footer {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto !important;
-    grid-template-areas:
-      "projecthead"
-      "pagebar"
-      "importbar"
-      "process"
-      "studio"
-      "workspacefooter" !important;
-    gap: 8px !important;
-    padding: 0 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading {
-    grid-area: projecthead !important;
-    margin: 0 !important;
-    min-height: 38px !important;
-    padding: 0 2px !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation {
-    grid-area: pagebar !important;
-    margin: 0 !important;
-    padding: 7px 10px !important;
-    min-height: 54px !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions {
-    grid-area: importbar !important;
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 7px !important;
-    margin: 0 !important;
-    padding: 7px 10px !important;
-  }
-  body.project-open .import-actions > * {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-  }
-  body.project-open .import-actions .file-picker {
-    min-height: 38px !important;
-    padding: 7px 10px !important;
-  }
-  body.project-open .import-actions .export-destination-control {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-  }
-  body.project-open #pipeline-workbench > .process-panel {
-    grid-area: process !important;
-    margin: 0 !important;
-    padding: 8px 12px !important;
-  }
-  body.project-open .process-heading { margin-bottom: 5px !important; }
-  body.project-open .process-controls { margin-top: 6px !important; }
-  body.project-open .workspace-utility-row {
-    grid-area: workspacefooter !important;
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) auto minmax(220px, 30%) auto !important;
-    align-items: center !important;
-    gap: 6px !important;
-    min-height: 34px !important;
-    max-height: 76px !important;
-    overflow: hidden !important;
-  }
-  body.project-open .workspace-utility-row #pipeline-message {
-    margin: 0 !important;
-    max-height: 48px !important;
-    overflow: auto !important;
-    font-size: 10px !important;
-  }
-  body.project-open .workspace-utility-row .auto-run-log-panel {
-    max-height: 64px !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    padding: 4px 7px !important;
-    overflow: hidden !important;
-  }
-  body.project-open .workspace-utility-row .auto-run-log-panel pre {
-    max-height: 34px !important;
-    overflow: auto !important;
-    margin: 2px 0 0 !important;
-  }
-  body.project-open .workspace-utility-row .advanced-editor {
-    max-height: 64px !important;
-    overflow: auto !important;
-    margin: 0 !important;
-  }
-  body.project-open .workspace-utility-row #typeset-settings-panel[hidden] {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench > .stage-workspace {
-    grid-area: studio !important;
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench .stage-main {
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench .stage-sidebar {
-    display: none !important;
-  }
-  body.project-open #manual-studio {
-    grid-area: studio !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    margin: 0 !important;
-    padding: 8px !important;
-  }
-  body.project-open #manual-studio .studio-menu {
-    flex: 0 0 auto !important;
-    margin: 0 0 5px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar {
-    flex: 0 0 auto !important;
-    margin: 0 0 6px !important;
-    min-height: 34px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions {
-    gap: 5px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions button {
-    min-height: 32px !important;
-    padding: 6px 9px !important;
-    font-size: 10px !important;
-  }
-  body.project-open #manual-studio .studio-layout {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    display: grid !important;
-    grid-template-columns: minmax(190px, 15%) minmax(0, 1fr) minmax(245px, 22%) !important;
-    grid-template-areas: "pairs previews inspector" !important;
-    gap: 9px !important;
-    overflow: hidden !important;
-    align-items: stretch !important;
-  }
-  body.project-open #manual-studio .studio-pairs {
-    grid-area: pairs !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden !important;
-    border: 1px solid #343a46 !important;
-    border-radius: 9px !important;
-    padding: 8px !important;
-  }
-  body.project-open #manual-studio .studio-pair-list {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
-    overflow: auto !important;
-  }
-  body.project-open #manual-studio .studio-pair-list > * {
-    flex: 0 0 auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    width: 100% !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns {
-    grid-area: previews !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-    gap: 8px !important;
-  }
-  body.project-open #manual-studio .studio-canvas-panel {
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
-    flex: 1 1 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: auto !important;
-  }
-  body.project-open #manual-studio .studio-inspector {
-    grid-area: inspector !important;
-    display: block !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding: 8px !important;
-  }
-  body.project-open #pipeline-message,
-  body.project-open #export-download,
-  body.project-open .auto-run-log-panel,
-  body.project-open .advanced-editor,
-  body.project-open #typeset-settings-panel {
-    flex: 0 0 auto !important;
-    max-height: 90px !important;
-    overflow: auto !important;
-    margin: 3px 0 0 !important;
-  }
-}
-@media (min-width: 1000px) and (max-height: 760px) {
-  body.project-open #pipeline-workbench {
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) !important;
-    gap: 5px !important;
-  }
-  body.project-open .import-actions { padding: 5px 8px !important; }
-  body.project-open .process-panel { padding: 5px 10px !important; }
-  body.project-open #manual-studio { padding: 5px !important; }
-  body.project-open #manual-studio .studio-toolbar { display: none !important; }
-}
-
-
-/* Final desktop single-screen workspace correction.
-   Presentation only: preserve all existing controls, IDs and behavior. */
-@media (min-width: 1000px) {
-  body.project-open .main-content {
-    box-sizing: border-box !important;
-    padding: 8px 12px !important;
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench {
-    grid-template-rows: 36px 52px 94px 88px minmax(0, 1fr) 42px !important;
-    gap: 6px !important;
-    min-height: 0 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading {
-    min-height: 0 !important;
-    height: 36px !important;
-    align-items: center !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation {
-    min-height: 0 !important;
-    height: 52px !important;
-    box-sizing: border-box !important;
-    grid-template-columns: minmax(0, 1fr) auto auto !important;
-    gap: 10px !important;
-    padding: 5px 9px !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation .page-select-label {
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation .page-counter {
-    min-width: 105px !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions {
-    height: 94px !important;
-    min-height: 0 !important;
-    box-sizing: border-box !important;
-    display: grid !important;
-    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(2, minmax(34px, 1fr)) !important;
-    align-items: center !important;
-    gap: 5px 7px !important;
-    padding: 6px 8px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions > * {
-    box-sizing: border-box !important;
-    min-width: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(1) { grid-column: 1 / span 2 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(2) { grid-column: 3 / span 2 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(3) { grid-column: 5 / span 2 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(4) { grid-column: 7 / span 2 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(5) { grid-column: 9 / span 2 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(6) { grid-column: 1 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(7) { grid-column: 3 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(8) { grid-column: 5 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(9) { grid-column: 7 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(10) { grid-column: 7 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(11) { grid-column: 9 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench .import-actions .file-picker {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 5px !important;
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 4px 7px !important;
-    white-space: nowrap !important;
-    font-size: 10px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .file-picker input {
-    width: 58% !important;
-    max-width: 58% !important;
-    min-width: 0 !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .engine-select-label {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: 2px !important;
-    min-width: 0 !important;
-    font-size: 9px !important;
-    line-height: 1.2 !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .engine-select-label select {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 30px !important;
-    padding: 4px 6px !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    min-width: 0 !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control button {
-    min-width: 0 !important;
-    padding: 6px 8px !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control small {
-    min-width: 0 !important;
-    max-width: 95px !important;
-    font-size: 9px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .chapter-label {
-    min-width: 0 !important;
-    gap: 4px !important;
-    white-space: nowrap !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .chapter-label select {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 30px !important;
-    padding: 4px !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions #add-chapter {
-    min-height: 32px !important;
-    height: 32px !important;
-    padding: 5px 7px !important;
-    white-space: nowrap !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench > .process-panel {
-    height: 88px !important;
-    min-height: 0 !important;
-    box-sizing: border-box !important;
-    padding: 6px 10px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .process-heading { margin: 0 !important; }
-  body.project-open #pipeline-workbench .process-heading .eyebrow { font-size: 9px !important; }
-  body.project-open #pipeline-workbench .process-heading strong { font-size: 11px !important; }
-  body.project-open #pipeline-workbench .progress-track { height: 6px !important; margin: 6px 0 4px !important; }
-  body.project-open #pipeline-workbench .process-meta { font-size: 9px !important; }
-  body.project-open #pipeline-workbench .process-controls { margin-top: 5px !important; gap: 6px !important; }
-  body.project-open #pipeline-workbench .process-controls button { min-height: 30px !important; padding: 5px 10px !important; font-size: 10px !important; }
-  body.project-open #pipeline-workbench > .stage-workspace {
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio {
-    min-height: 0 !important;
-    height: 100% !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-toolbar {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    min-height: 34px !important;
-    margin: 0 0 5px !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-toolbar-actions {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 4px !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-toolbar-actions button {
-    min-height: 28px !important;
-    padding: 4px 7px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-layout {
-    grid-template-columns: minmax(175px, 18%) minmax(0, 1fr) minmax(220px, 22%) !important;
-    min-height: 0 !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-preview-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio .studio-preview-columns .zoom-viewport {
-    min-height: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 28%) minmax(170px, 210px) !important;
-    min-height: 0 !important;
-    height: 42px !important;
-    max-height: 42px !important;
-    gap: 7px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-panel {
-    height: 40px !important;
-    max-height: 40px !important;
-    min-height: 0 !important;
-    padding: 2px 6px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-heading {
-    padding: 2px 4px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-heading button {
-    padding: 2px 6px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-panel pre {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .advanced-editor {
-    max-height: 40px !important;
-    height: 40px !important;
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .advanced-editor summary {
-    padding: 10px 8px !important;
-    font-size: 9px !important;
-  }
-}
-
-
-/* Corrected desktop workspace: explicit grid tracks and non-overlapping studio rows. */
-@media (min-width: 1000px) {
-  body.project-open {
-    overflow: hidden !important;
-  }
-  body.project-open .app-shell {
-    display: block !important;
-    width: 100% !important;
-    height: 100dvh !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open .main-content {
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100dvh !important;
-    min-height: 0 !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 8px 10px !important;
-    overflow: hidden !important;
-  }
-  body.project-open .topbar,
-  body.project-open .welcome-panel,
-  body.project-open .projects-section,
-  body.project-open .info-grid,
-  body.project-open footer,
-  body.project-open .sidebar {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench {
-    display: grid !important;
-    flex: 1 1 auto !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 44px 48px 84px 74px minmax(0, 1fr) 34px !important;
-    grid-template-areas:
-      "projecthead"
-      "pagebar"
-      "importbar"
-      "process"
-      "studio"
-      "workspacefooter" !important;
-    gap: 5px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading {
-    grid-area: projecthead !important;
-    display: flex !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    margin: 0 !important;
-    padding: 0 4px !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading > div {
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading .eyebrow {
-    display: block !important;
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading h2 {
-    margin: 2px 0 0 !important;
-    font-size: 17px !important;
-    line-height: 1.15 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading button {
-    min-height: 32px !important;
-    padding: 5px 10px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation {
-    grid-area: pagebar !important;
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) auto auto !important;
-    align-items: center !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    margin: 0 !important;
-    padding: 4px 8px !important;
-    gap: 8px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .page-select-label {
-    min-width: 0 !important;
-    gap: 3px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .page-select-label select {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 29px !important;
-    min-height: 29px !important;
-    padding: 3px 8px !important;
-    font-size: 11px !important;
-  }
-  body.project-open #pipeline-workbench .page-counter {
-    min-width: 90px !important;
-    gap: 1px !important;
-  }
-  body.project-open #pipeline-workbench .page-counter strong {
-    font-size: 12px !important;
-  }
-  body.project-open #pipeline-workbench .page-counter small {
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .page-picker-actions {
-    display: flex !important;
-    gap: 5px !important;
-  }
-  body.project-open #pipeline-workbench .page-picker-actions button {
-    min-height: 30px !important;
-    padding: 4px 9px !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions {
-    grid-area: importbar !important;
-    display: grid !important;
-    grid-template-columns: repeat(12,minmax(0,1fr)) !important;
-    grid-template-rows: repeat(2, minmax(30px,1fr)) !important;
-    align-items: center !important;
-    gap: 4px 6px !important;
-    height: 84px !important;
-    min-height: 84px !important;
-    margin: 0 !important;
-    padding: 5px 7px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions > * {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    margin: 0 !important;
-    box-sizing: border-box !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(1) { grid-column: 1 / span 3 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(2) { grid-column: 4 / span 3 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(3) { grid-column: 7 / span 3 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(4) { grid-column: 10 / span 3 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(5) { grid-column: 1 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(6) { grid-column: 3 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(7) { grid-column: 5 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(8) { grid-column: 7 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(10) { grid-column: 9 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(11) { grid-column: 11 / span 2 !important; grid-row: 2 !important; }
-  body.project-open #pipeline-workbench .import-actions .file-picker {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 4px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 30px !important;
-    height: 30px !important;
-    padding: 3px 6px !important;
-    overflow: hidden !important;
-    white-space: nowrap !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .file-picker input {
-    width: 58% !important;
-    max-width: 58% !important;
-    min-width: 0 !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .engine-select-label {
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) !important;
-    gap: 1px !important;
-    min-width: 0 !important;
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .engine-select-label select,
-  body.project-open #pipeline-workbench .import-actions .chapter-label select {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 27px !important;
-    min-height: 27px !important;
-    padding: 2px 5px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 4px !important;
-    min-width: 0 !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control button {
-    min-width: 0 !important;
-    min-height: 27px !important;
-    padding: 3px 5px !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .export-destination-control small {
-    max-width: 75px !important;
-    min-width: 0 !important;
-    font-size: 8px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .chapter-label {
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) !important;
-    gap: 1px !important;
-    min-width: 0 !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions #add-chapter {
-    min-height: 27px !important;
-    height: 27px !important;
-    padding: 3px 5px !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench > .process-panel {
-    grid-area: process !important;
-    height: 74px !important;
-    min-height: 74px !important;
-    margin: 0 !important;
-    padding: 5px 9px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .process-heading {
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench .process-heading .eyebrow {
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .process-heading strong {
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench #process-percent {
-    font-size: 14px !important;
-  }
-  body.project-open #pipeline-workbench .progress-track {
-    height: 5px !important;
-    margin: 4px 0 !important;
-  }
-  body.project-open #pipeline-workbench .process-meta {
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .process-controls {
-    gap: 5px !important;
-    margin-top: 4px !important;
-  }
-  body.project-open #pipeline-workbench .process-controls button {
-    min-height: 25px !important;
-    padding: 3px 8px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench > .stage-workspace {
-    grid-area: studio !important;
-    display: contents !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-  }
-  body.project-open #pipeline-workbench .stage-main {
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench .stage-sidebar {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench #manual-studio {
-    grid-area: studio !important;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 3px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-menu {
-    display: flex !important;
-    flex: 0 0 28px !important;
-    align-items: center !important;
-    flex-wrap: nowrap !important;
-    gap: 5px !important;
-    min-height: 28px !important;
-    margin: 0 0 4px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-menu button {
-    min-height: 25px !important;
-    padding: 3px 7px !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #manual-studio .studio-toolbar {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-height: 34px !important;
-    margin: 0 0 5px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-toolbar>div:first-child {
-    display: grid !important;
-    flex: 0 1 230px !important;
-    min-width: 120px !important;
-    gap: 1px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar .eyebrow {
-    font-size: 8px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar strong {
-    font-size: 10px !important;
-    line-height: 1.2 !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions {
-    display: flex !important;
-    flex: 1 1 auto !important;
-    flex-wrap: nowrap !important;
-    justify-content: flex-end !important;
-    gap: 4px !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions button {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    min-height: 26px !important;
-    padding: 3px 6px !important;
-    font-size: 8px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #manual-studio .studio-layout {
-    display: grid !important;
-    flex: 1 1 0 !important;
-    grid-template-columns: minmax(160px,17%) minmax(0,1fr) minmax(205px,22%) !important;
-    grid-template-areas: "pairs previews inspector" !important;
-    align-items: stretch !important;
-    gap: 7px !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-pairs {
-    grid-area: pairs !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 7px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-pair-list {
-    display: flex !important;
-    flex: 1 1 auto !important;
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: auto !important;
-  }
-  body.project-open #manual-studio .studio-pair-list>* {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns {
-    grid-area: previews !important;
-    display: grid !important;
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    gap: 7px !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-canvas-panel {
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    padding: 7px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading strong {
-    font-size: 10px !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading small {
-    font-size: 8px !important;
-  }
-  body.project-open #manual-studio .zoom-tools {
-    flex: 0 0 auto !important;
-    gap: 4px !important;
-    margin: 3px 0 !important;
-  }
-  body.project-open #manual-studio .zoom-tools button {
-    min-height: 24px !important;
-    padding: 2px 7px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: auto !important;
-  }
-  body.project-open #manual-studio .studio-inspector {
-    grid-area: inspector !important;
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    margin: 0 !important;
-    padding: 7px !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-  body.project-open #manual-studio .studio-inspector textarea {
-    width: 100% !important;
-    min-height: 65px !important;
-    font-size: 11px !important;
-  }
-  body.project-open #manual-studio .studio-inspector #studio-translation-text {
-    min-height: 90px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row {
-    grid-area: workspacefooter !important;
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) minmax(200px,28%) minmax(150px,200px) !important;
-    align-items: center !important;
-    gap: 5px !important;
-    width: 100% !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row #pipeline-message {
-    margin: 0 !important;
-    max-height: 30px !important;
-    overflow: auto !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-panel {
-    height: 32px !important;
-    min-height: 0 !important;
-    max-height: 32px !important;
-    margin: 0 !important;
-    padding: 2px 5px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-heading {
-    padding: 1px 3px !important;
-    border: 0 !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-heading button {
-    min-height: 22px !important;
-    padding: 2px 5px !important;
-    font-size: 8px !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .auto-run-log-panel pre {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .advanced-editor {
-    height: 32px !important;
-    max-height: 32px !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row .advanced-editor summary {
-    padding: 8px 6px !important;
-    font-size: 8px !important;
-    white-space: nowrap !important;
-  }
-}
-
-
-/* FINAL: fixed-height single-screen project workspace. UI only. */
-@media (min-width: 1000px) {
-  html, body {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    overflow: hidden;
-  }
-  html, body, body.project-open, body.project-open #root,
-  body.project-open .app-shell,
-  body.project-open .app-shell > .main-content {
-    width: 100vw !important;
-    height: 100vh !important;
-    min-height: 0 !important;
-    max-height: 100vh !important;
-    overflow: hidden !important;
-  }
-  body.project-open {
-    position: fixed !important;
-    inset: 0 !important;
-  }
-  body.project-open .app-shell {
-    display: flex !important;
-    flex-direction: row !important;
-    min-width: 0 !important;
-  }
-  body.project-open .app-shell > .sidebar,
-  body.project-open .topbar {
-    display: none !important;
-  }
-  body.project-open .app-shell > .main-content {
-    display: flex !important;
-    flex: 1 1 auto !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  body.project-open #pipeline-workbench {
-    display: grid !important;
-    flex: 1 1 auto !important;
-    grid-template-columns:
-      180px minmax(150px,1fr) 58px 92px
-      72px 72px 72px 112px 112px 108px 90px 104px !important;
-    grid-template-rows: 48px 44px minmax(0,1fr) !important;
-    grid-template-areas: none !important;
-    align-items: stretch !important;
-    gap: 4px 6px !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    margin: 0 !important;
-    padding: 4px 6px !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  /* First 48px row: project, page navigation, imports, export, chapter, back. */
-  body.project-open #pipeline-workbench > .section-heading {
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading > div {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    align-self: center !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading h2 {
-    margin: 0 !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: 13px !important;
-    line-height: 1.2 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading .eyebrow {
-    display: block !important;
-    font-size: 7px !important;
-    line-height: 1.1 !important;
-  }
-  body.project-open #pipeline-workbench > .section-heading > button {
-    grid-column: 12 !important;
-    grid-row: 1 !important;
-    align-self: center !important;
-    justify-self: stretch !important;
-    min-width: 0 !important;
-    min-height: 32px !important;
-    padding: 4px 6px !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench > .page-navigation,
-  body.project-open #pipeline-workbench > .import-actions {
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench .page-select-label {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    align-self: center !important;
-    display: block !important;
-    min-width: 0 !important;
-    font-size: 0 !important;
-  }
-  body.project-open #pipeline-workbench #page-select {
-    width: 100% !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    min-width: 0 !important;
-    padding: 3px 7px !important;
-    font-size: 11px !important;
-  }
-  body.project-open #pipeline-workbench .page-counter {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    align-self: center !important;
-    min-width: 0 !important;
-    text-align: center !important;
-    gap: 0 !important;
-  }
-  body.project-open #pipeline-workbench .page-counter strong {
-    font-size: 10px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench .page-counter small {
-    display: none !important;
-  }
-  body.project-open #pipeline-workbench .page-picker-actions {
-    grid-column: 4 !important;
-    grid-row: 1 !important;
-    display: flex !important;
-    align-self: center !important;
-    min-width: 0 !important;
-    gap: 3px !important;
-  }
-  body.project-open #pipeline-workbench .page-picker-actions button {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-    min-height: 32px !important;
-    padding: 3px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(1) { grid-column: 5 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(2) { grid-column: 6 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(3) { grid-column: 7 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > :nth-child(4) { grid-column: 8 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > .chapter-label { grid-column: 9 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > #add-chapter { grid-column: 10 !important; grid-row: 1 !important; }
-  body.project-open #pipeline-workbench > .import-actions > .export-destination-control { display: none !important; }
-  body.project-open #pipeline-workbench .import-actions .file-picker {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: flex-start !important;
-    gap: 1px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 2px 4px !important;
-    overflow: hidden !important;
-    font-size: 8px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench .import-actions .file-picker input {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    font-size: 7px !important;
-  }
-  body.project-open #pipeline-workbench .import-actions > .engine-select-label {
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench .import-actions > .engine-select-label select,
-  body.project-open #pipeline-workbench .chapter-label select {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 3px 4px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #pipeline-workbench .chapter-label {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    gap: 1px !important;
-    font-size: 7px !important;
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench #add-chapter {
-    align-self: center !important;
-    min-width: 0 !important;
-    width: 100% !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 3px !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-
-  /* Second 44px row: live progress and run controls; settings/log are toggles. */
-  body.project-open #pipeline-workbench > .process-panel {
-    grid-column: 1 / 11 !important;
-    grid-row: 2 !important;
-    display: grid !important;
-    grid-template-columns: minmax(145px,auto) minmax(80px,1fr) auto !important;
-    grid-template-rows: 1fr !important;
-    align-items: center !important;
-    gap: 8px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    margin: 0 !important;
-    padding: 4px 8px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .process-heading {
-    display: block !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench .process-heading .eyebrow {
-    display: block !important;
-    font-size: 7px !important;
-    line-height: 1 !important;
-  }
-  body.project-open #pipeline-workbench .process-heading #process-status {
-    display: block !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: 9px !important;
-    line-height: 1.2 !important;
-  }
-  body.project-open #pipeline-workbench #process-percent {
-    position: static !important;
-    display: inline-block !important;
-    margin-left: 6px !important;
-    font-size: 11px !important;
-    color: #e3c18a !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench .progress-track {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    height: 6px !important;
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench .process-meta { display: none !important; }
-  body.project-open #pipeline-workbench .process-controls {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    gap: 4px !important;
-    margin: 0 !important;
-  }
-  body.project-open #pipeline-workbench .process-controls button {
-    min-width: 0 !important;
-    min-height: 30px !important;
-    margin: 0 !important;
-    padding: 3px 7px !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #pipeline-workbench > .stage-workspace,
-  body.project-open #pipeline-workbench .stage-main,
-  body.project-open #pipeline-workbench .workspace-utility-row {
-    display: contents !important;
-  }
-  body.project-open #pipeline-workbench .stage-sidebar { display: none !important; }
-  body.project-open #pipeline-workbench #manual-studio {
-    grid-column: 1 / -1 !important;
-    grid-row: 3 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 4px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-menu {
-    flex: 0 0 24px !important;
-    min-height: 24px !important;
-    margin: 0 0 3px !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-menu button {
-    min-height: 22px !important;
-    padding: 2px 6px !important;
-    font-size: 8px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar {
-    flex: 0 0 auto !important;
-    min-height: 30px !important;
-    margin: 0 0 4px !important;
-    gap: 5px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar > div:first-child {
-    min-width: 0 !important;
-    gap: 1px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar .eyebrow { font-size: 7px !important; }
-  body.project-open #manual-studio .studio-toolbar strong { font-size: 9px !important; }
-  body.project-open #manual-studio .studio-toolbar-actions {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    justify-content: flex-end !important;
-    gap: 3px !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions button {
-    min-width: 0 !important;
-    min-height: 25px !important;
-    margin: 0 !important;
-    padding: 2px 5px !important;
-    font-size: 8px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #manual-studio .studio-layout {
-    display: grid !important;
-    flex: 1 1 0 !important;
-    grid-template-columns: 210px minmax(0,1fr) 330px !important;
-    grid-template-rows: minmax(0,1fr) !important;
-    grid-template-areas: "pairs previews inspector" !important;
-    align-items: stretch !important;
-    gap: 8px !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-pairs {
-    grid-area: pairs !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-pair-list {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns {
-    grid-area: previews !important;
-    display: grid !important;
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    grid-template-rows: minmax(0,1fr) !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-canvas-panel {
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading,
-  body.project-open #manual-studio .zoom-tools {
-    flex: 0 0 auto !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
-    display: flex !important;
-    flex: 1 1 0 !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-    height: auto !important;
-    max-height: 100% !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    position: relative !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
-  }
-  body.project-open #manual-studio .studio-inspector {
-    grid-area: inspector !important;
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-  body.project-open #manual-studio .studio-inspector textarea {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 56px !important;
-  }
-  body.project-open #manual-studio .studio-inspector #studio-translation-text {
-    min-height: 76px !important;
-  }
-
-  /* Existing controls remain reachable via native Settings / Log disclosures. */
-  body.project-open #pipeline-workbench .compact-settings {
-    grid-column: 11 !important;
-    grid-row: 2 !important;
-    align-self: stretch !important;
-    min-width: 0 !important;
-    position: relative !important;
-    z-index: 30 !important;
-  }
-  body.project-open #pipeline-workbench .compact-settings > summary,
-  body.project-open #pipeline-workbench .compact-log > summary {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 3px 6px !important;
-    border: 1px solid #414956 !important;
-    border-radius: 6px !important;
-    background: #202631 !important;
-    color: #e4c48e !important;
-    font-size: 9px !important;
-    cursor: pointer !important;
-    white-space: nowrap !important;
-    list-style: none !important;
-  }
-  body.project-open #pipeline-workbench .compact-settings-content {
-    position: absolute !important;
-    top: 38px !important;
-    right: 0 !important;
-    display: grid !important;
-    grid-template-columns: minmax(180px,1fr) !important;
-    gap: 6px !important;
-    width: 270px !important;
-    max-height: min(70vh,480px) !important;
-    overflow: auto !important;
-    padding: 10px !important;
-    border: 1px solid #414956 !important;
-    border-radius: 8px !important;
-    background: #171c25 !important;
-    box-shadow: 0 12px 35px #000a !important;
-  }
-  body.project-open #pipeline-workbench .compact-settings-content label {
-    display: grid !important;
-    gap: 3px !important;
-    min-width: 0 !important;
-    font-size: 10px !important;
-  }
-  body.project-open #pipeline-workbench .compact-settings-content select {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-  body.project-open #pipeline-workbench .compact-log {
-    grid-column: 12 !important;
-    grid-row: 2 !important;
-    align-self: stretch !important;
-    min-width: 0 !important;
-    position: relative !important;
-    z-index: 30 !important;
-  }
-  body.project-open #pipeline-workbench .compact-log[open] .auto-run-log-panel {
-    position: absolute !important;
-    right: 0 !important;
-    top: 38px !important;
-    display: block !important;
-    width: min(420px,80vw) !important;
-    max-height: min(65vh,420px) !important;
-    padding: 8px !important;
-    border: 1px solid #414956 !important;
-    border-radius: 8px !important;
-    background: #171c25 !important;
-    box-shadow: 0 12px 35px #000a !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench .compact-log .auto-run-log-panel pre {
-    display: block !important;
-    max-height: 340px !important;
-    overflow: auto !important;
-  }
-  body.project-open #pipeline-workbench .workspace-utility-row #pipeline-message,
-  body.project-open #pipeline-workbench .workspace-utility-row #export-download,
-  body.project-open #pipeline-workbench .workspace-utility-row .advanced-editor {
-    display: none !important;
-  }
-}
-
-
-/* Workspace focus pass: give the editing canvas the space, not the controls. */
-@media (min-width: 1000px) {
-  html, body, body.project-open, body.project-open #root,
-  body.project-open .app-shell, body.project-open .app-shell > .main-content {
-    height: 100vh !important;
-    min-height: 0 !important;
-    max-height: 100vh !important;
-    overflow: hidden !important;
-  }
-  body.project-open #pipeline-workbench,
-  body.project-open #pipeline-workbench *,
-  body.project-open #manual-studio,
-  body.project-open #manual-studio * {
-    min-height: 0;
-  }
-  body.project-open #manual-studio {
-    flex: 1 1 0 !important;
-  }
-  body.project-open #manual-studio .studio-menu {
-    display: none !important;
-  }
-  body.project-open #manual-studio .studio-toolbar {
-    flex: 0 0 34px !important;
-    min-height: 34px !important;
-    margin: 0 0 5px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar > div:first-child {
-    display: none !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions {
-    width: 100% !important;
-    justify-content: flex-end !important;
-  }
-  body.project-open #manual-studio .studio-layout {
-    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(270px, 310px) !important;
-    grid-template-areas: "pairs previews inspector" !important;
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 34px minmax(0, 1fr) !important;
-    grid-template-areas: "switch" "canvas" !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .preview-mode-switch {
-    grid-area: switch;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 0;
-    padding: 0 0 5px;
-  }
-  body.project-open #manual-studio .preview-mode-button {
-    min-height: 28px !important;
-    margin: 0 !important;
-    padding: 4px 14px !important;
-    border: 1px solid #414956 !important;
-    border-radius: 6px !important;
-    background: #202631 !important;
-    color: #bfc5cf !important;
-    font-size: 10px !important;
-  }
-  body.project-open #manual-studio .preview-mode-button.active {
-    border-color: #c6a36a !important;
-    background: #342d22 !important;
-    color: #f0d4a1 !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel {
-    grid-area: canvas;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 8px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel[hidden] {
-    display: none !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading {
-    flex: 0 0 auto !important;
-    margin-bottom: 4px !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading small {
-    display: none !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-tools {
-    flex: 0 0 28px !important;
-    min-height: 28px !important;
-    margin: 0 0 4px !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
-    width: 100% !important;
-    height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
-  }
-  body.project-open #manual-studio .studio-pairs,
-  body.project-open #manual-studio .studio-inspector {
-    min-height: 0 !important;
-    max-height: 100% !important;
-  }
-  body.project-open #manual-studio .studio-pair-list,
-  body.project-open #manual-studio .studio-inspector {
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-  }
-}
-
-
-/* FINAL workspace correction: reclaim empty space and make Myanmar edit text visible. */
-@media (min-width: 1000px) {
-  body.project-open #pipeline-workbench,
-  body.project-open #pipeline-workbench .stage-workspace,
-  body.project-open #pipeline-workbench .stage-main,
-  body.project-open #manual-studio,
-  body.project-open #manual-studio .studio-layout,
-  body.project-open #manual-studio .studio-preview-columns {
-    min-width: 0 !important;
-    min-height: 0 !important;
-  }
-  body.project-open #manual-studio {
-    padding: 2px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar {
-    flex: 0 0 30px !important;
-    min-height: 30px !important;
-    margin: 0 0 3px !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions {
-    justify-content: flex-start !important;
-    gap: 5px !important;
-    overflow: visible !important;
-  }
-  body.project-open #manual-studio .studio-toolbar-actions button {
-    min-height: 27px !important;
-    padding: 3px 8px !important;
-    font-size: 9px !important;
-  }
-  body.project-open #manual-studio .studio-layout {
-    grid-template-columns: minmax(155px, 17vw) minmax(0, 1fr) minmax(330px, 25vw) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    gap: 6px !important;
-    align-items: stretch !important;
-  }
-  body.project-open #manual-studio .studio-pairs {
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 8px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-pair-list {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    align-content: start !important;
-    flex: 1 1 0 !important;
-    max-height: none !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    gap: 6px !important;
-  }
-  body.project-open #manual-studio .studio-pair {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    min-width: 0 !important;
-    width: 100% !important;
-    min-height: 72px !important;
-    padding: 8px !important;
-    gap: 4px !important;
-  }
-  body.project-open #manual-studio .studio-pair span {
-    display: block !important;
-    max-height: 38px !important;
-    overflow: hidden !important;
-    overflow-wrap: anywhere !important;
-    white-space: normal !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 32px minmax(0, 1fr) !important;
-    gap: 4px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .preview-mode-switch {
-    grid-area: 1 / 1 !important;
-    min-height: 32px !important;
-    padding: 0 !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel {
-    grid-area: 2 / 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    padding: 6px !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-canvas-heading {
-    flex: 0 0 22px !important;
-    min-height: 22px !important;
-    margin: 0 0 2px !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-tools {
-    flex: 0 0 25px !important;
-    min-height: 25px !important;
-    margin: 0 0 3px !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
-    position: relative !important;
-    display: flex !important;
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden !important;
-  }
-  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
-    display: block !important;
-    flex: 1 1 auto !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
-  }
-  body.project-open #manual-studio #typeset-drag-overlay {
-    position: absolute !important;
-    z-index: 5 !important;
-    pointer-events: none !important;
-  }
-  body.project-open #manual-studio .typeset-drag-box.free-layout-box {
-    position: absolute !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 2px !important;
-    border: 1px dashed rgba(214, 160, 79, .78) !important;
-    border-radius: 3px !important;
-    background: rgba(255, 255, 255, .10) !important;
-    color: #171717 !important;
-    text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff !important;
-    font-family: "Noto Sans Myanmar", sans-serif !important;
-    font-weight: 600 !important;
-    line-height: 1.2 !important;
-    white-space: pre-wrap !important;
-    overflow-wrap: anywhere !important;
-    overflow: hidden !important;
-    pointer-events: auto !important;
-    cursor: move !important;
-    box-sizing: border-box !important;
-  }
-  body.project-open #manual-studio .typeset-drag-box.free-layout-box.selected {
-    border: 2px solid #f0c77d !important;
-    background: rgba(247, 216, 164, .22) !important;
-  }
-  body.project-open #manual-studio .studio-inspector {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    padding: 10px !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-  body.project-open #manual-studio .studio-inspector > label {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 5px !important;
-    min-width: 0 !important;
-    font-size: 10px !important;
-  }
-  body.project-open #manual-studio .studio-inspector textarea {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 92px !important;
-    height: clamp(92px, 14vh, 170px) !important;
-    resize: vertical !important;
-  }
-  body.project-open #manual-studio .studio-inspector #studio-translation-text {
-    min-height: 135px !important;
-    height: clamp(135px, 20vh, 230px) !important;
-  }
-  body.project-open #manual-studio .studio-font-control {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 92px !important;
-    gap: 8px !important;
-  }
-  body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
-    flex: 0 0 auto !important;
-    margin-top: 3px !important;
-  }
-}
-
-
-/* Keep the existing processing / manual-review stage switch visible and clear. */
-@media (min-width: 1000px) {
-  body.project-open #manual-studio .studio-menu {
-    display: flex !important;
-    flex: 0 0 27px !important;
-    align-items: center !important;
-    gap: 6px !important;
-    height: 27px !important;
-    min-height: 27px !important;
-    margin: 0 0 3px !important;
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-  body.project-open #manual-studio .studio-menu button {
-    display: inline-flex !important;
-    align-items: center !important;
-    min-height: 24px !important;
-    margin: 0 !important;
-    padding: 3px 10px !important;
-    border: 1px solid #414956 !important;
-    border-radius: 6px !important;
-    background: #202631 !important;
-    color: #c2c8d2 !important;
-    font-size: 9px !important;
-    white-space: nowrap !important;
-  }
-  body.project-open #manual-studio .studio-menu button.active {
-    border-color: #c6a36a !important;
-    background: #342d22 !important;
-    color: #f0d4a1 !important;
-  }
-  body.project-open #manual-studio .typeset-drag-box.free-layout-box {
-    font-family: "Noto Sans Myanmar", sans-serif;
-    font-weight: 600;
-    line-height: 1.2;
-    color: #171717;
-    text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff;
-  }
+@media (min-width: 1001px) and (max-height: 760px) {
+  body.project-open #manual-studio .studio-inspector textarea { height: clamp(70px, 12vh, 110px) !important; min-height: 70px !important; }
+  body.project-open #manual-studio .studio-inspector #studio-translation-text { height: clamp(90px, 16vh, 150px) !important; min-height: 90px !important; }
 }
