@@ -43,21 +43,63 @@ def build_text_mask(
 
 
 
+def _flat_background_lab(
+    image: np.ndarray,
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+) -> np.ndarray | None:
+    """Return the dominant Lab color around a text box only when its background is flat."""
+    height, width = image.shape[:2]
+    box_width, box_height = x2 - x1, y2 - y1
+    margin_x = max(6, min(40, int(box_width * 0.30)))
+    margin_y = max(5, min(28, int(box_height * 0.45)))
+    rx1, ry1 = max(0, x1 - margin_x), max(0, y1 - margin_y)
+    rx2, ry2 = min(width, x2 + margin_x), min(height, y2 + margin_y)
+    context = image[ry1:ry2, rx1:rx2]
+    if context.size == 0:
+        return None
+
+    lab = cv2.cvtColor(context, cv2.COLOR_BGR2LAB).astype(np.float32)
+    ring = np.ones(lab.shape[:2], dtype=bool)
+    inner_x1, inner_y1 = x1 - rx1, y1 - ry1
+    inner_x2, inner_y2 = x2 - rx1, y2 - ry1
+    # Exclude the OCR box plus a tiny safety margin so glyph pixels do not
+    # contaminate the estimate of the surrounding background color.
+    inner_x1, inner_y1 = max(0, inner_x1 - 2), max(0, inner_y1 - 2)
+    inner_x2, inner_y2 = min(ring.shape[1], inner_x2 + 2), min(ring.shape[0], inner_y2 + 2)
+    ring[inner_y1:inner_y2, inner_x1:inner_x2] = False
+    samples = lab[ring]
+    if samples.shape[0] < 24:
+        return None
+
+    background = np.median(samples, axis=0)
+    distance = np.linalg.norm(samples - background, axis=1)
+    # A dominant, nearly constant color is a good signal for a plain text
+    # panel/balloon; textured artwork and gradients fail this conservative test.
+    uniform_fraction = float(np.count_nonzero(distance <= 18.0)) / float(distance.size)
+    if uniform_fraction < 0.70:
+        return None
+    return background
+
+
 def build_speech_text_mask(
     image: np.ndarray,
     regions: list[dict],
     padding_ratio: float = 0.02,
 ) -> np.ndarray:
-    """Mask only dark English glyph pixels inside likely light speech balloons.
+    """Mask contrasting glyphs only when the area around the OCR box is flat.
 
-    This deliberately skips non-Latin SFX and text over artwork. It is conservative:
-    uncertain regions are left untouched rather than risking damage to the drawing.
+    The background may be white, black, blue, or any other solid color. Regions
+    on textured/illustrated backgrounds are deliberately skipped to protect
+    lettering that is part of the original artwork.
     """
     height, width = image.shape[:2]
     mask = np.zeros((height, width), dtype=np.uint8)
     for region in _iter_mask_regions(regions):
         text = str(region.get("text", "") or "").strip()
-        # English dialogue only; Korean/Japanese/Chinese SFX are intentionally ignored.
+        # Keep the existing conservative scope: English reader-facing text only.
         if not any("A" <= ch <= "Z" or "a" <= ch <= "z" for ch in text):
             continue
         if str(region.get("kind", "speech")).lower() in {"sound_effect", "sfx", "onomatopoeia"}:
@@ -74,31 +116,20 @@ def build_speech_text_mask(
         if x2 <= x1 or y2 <= y1:
             continue
 
-        # Confirm the text sits on a light, low-saturation balloon rather than artwork.
-        margin_x = max(8, int(w * 0.35))
-        margin_y = max(8, int(h * 0.55))
-        rx1, ry1 = max(0, x1 - margin_x), max(0, y1 - margin_y)
-        rx2, ry2 = min(width, x2 + margin_x), min(height, y2 + margin_y)
-        context = image[ry1:ry2, rx1:rx2]
-        hsv = cv2.cvtColor(context, cv2.COLOR_BGR2HSV)
-        light_neutral = (hsv[:, :, 2] >= 178) & (hsv[:, :, 1] <= 85)
-        if float(np.count_nonzero(light_neutral)) / max(1, light_neutral.size) < 0.48:
+        background_lab = _flat_background_lab(image, x1, y1, x2, y2)
+        if background_lab is None:
             continue
 
-        # Segment glyph strokes only within the OCR line box, never the full balloon.
         roi = image[y1:y2, x1:x2]
-        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-        block = min(31, min(gray.shape[0], gray.shape[1]))
-        if block % 2 == 0:
-            block -= 1
-        if block < 3:
+        roi_lab = cv2.cvtColor(roi, cv2.COLOR_BGR2LAB).astype(np.float32)
+        contrast = np.linalg.norm(roi_lab - background_lab, axis=2)
+        glyphs = np.where(contrast >= 22.0, 255, 0).astype(np.uint8)
+        foreground_fraction = float(np.count_nonzero(glyphs)) / float(glyphs.size)
+        # A text box should contain foreground strokes plus background, not a
+        # large artwork object or a wholesale color transition.
+        if foreground_fraction < 0.001 or foreground_fraction > 0.55:
             continue
-        adaptive = cv2.adaptiveThreshold(
-            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-            cv2.THRESH_BINARY_INV, block, 11
-        )
-        dark = cv2.threshold(gray, 150, 255, cv2.THRESH_BINARY_INV)[1]
-        glyphs = cv2.bitwise_and(adaptive, cv2.dilate(dark, np.ones((3, 3), np.uint8), iterations=1))
+
         count, labels, stats, _ = cv2.connectedComponentsWithStats(glyphs, 8)
         filtered = np.zeros_like(glyphs)
         for component in range(1, count):
@@ -107,7 +138,8 @@ def build_speech_text_mask(
                 filtered[labels == component] = 255
         if not np.any(filtered):
             continue
-        # A one-pixel expansion catches anti-aliased edges without blanking the box.
+
+        # Catch anti-aliased edges without blanking the surrounding flat panel.
         filtered = cv2.dilate(filtered, np.ones((3, 3), np.uint8), iterations=1)
         pad_x = max(0, int(w * padding_ratio))
         pad_y = max(0, int(h * padding_ratio))
@@ -115,11 +147,11 @@ def build_speech_text_mask(
         mx2, my2 = min(width, x2 + pad_x), min(height, y2 + pad_y)
         target = mask[my1:my2, mx1:mx2]
         offset_x, offset_y = x1 - mx1, y1 - my1
-        target[offset_y:offset_y + h, offset_x:offset_x + w] = cv2.bitwise_or(
-            target[offset_y:offset_y + h, offset_x:offset_x + w], filtered
+        target[offset_y:offset_y + (y2 - y1), offset_x:offset_x + (x2 - x1)] = cv2.bitwise_or(
+            target[offset_y:offset_y + (y2 - y1), offset_x:offset_x + (x2 - x1)],
+            filtered,
         )
     return mask
-
 
 def remove_text(
     image: np.ndarray,
