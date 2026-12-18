@@ -723,6 +723,7 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     display: none !important;
   }
   body.project-open #manual-studio {
+    grid-area: studio !important;
     min-height: 0 !important;
     height: 100% !important;
     overflow: hidden !important;
