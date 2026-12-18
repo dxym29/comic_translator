@@ -1354,6 +1354,12 @@
     const button = $("pipeline-save-page");
     try {
       button.disabled = true;
+      const baseName = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\.[^.]+$/, "");
+      // Ask for the native destination before rendering so the Save As dialog appears immediately.
+      const desktopSavePath = window.comicTranslator?.chooseWebpPath
+        ? await window.comicTranslator.chooseWebpPath(baseName + ".webp")
+        : null;
+      if (window.comicTranslator?.chooseWebpPath && !desktopSavePath) return;
       // Render only when there is editable translated/layout data. Otherwise export the untouched original.
       let path = history.layout?.output?.image_path || history.typeset?.output?.image_path || "";
       const layoutDraft = current === "layout" ? parseEditor("pipeline-input") : stageDrafts.get(draftKey("layout"))?.input;
@@ -1395,11 +1401,14 @@
       bitmap.close();
       const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
       if (!webpBlob) throw new Error("ဒီ Browser မှာ WEBP ပြောင်းလို့မရပါ။");
-      const baseName = (page()?.filename || ("page-" + (pageIndex + 1))).replace(/\.[^.]+$/, "");
-      const objectUrl = URL.createObjectURL(webpBlob);
-      const link = document.createElement("a");
-      link.href = objectUrl; link.download = baseName + ".webp"; link.click();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      if (desktopSavePath && window.comicTranslator?.writeWebpFile) {
+        await window.comicTranslator.writeWebpFile(desktopSavePath, new Uint8Array(await webpBlob.arrayBuffer()));
+      } else {
+        const objectUrl = URL.createObjectURL(webpBlob);
+        const link = document.createElement("a");
+        link.href = objectUrl; link.download = baseName + ".webp"; link.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      }
       message(path === page()?.image_path
         ? "မူရင်းပုံကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။"
         : "ပြင်ဆင်ထားတဲ့ ဒီစာမျက်နှာကို WEBP အဖြစ် Export လုပ်ပြီးပါပြီ။");
