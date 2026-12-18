@@ -54,113 +54,196 @@
         </div>
       </section>
       <section id="pipeline-workbench" class="pipeline-workbench" hidden>
-        <div class="section-heading">
-          <div><span class="eyebrow">PROJECT WORKSPACE</span><h2 id="workspace-title">Comic project</h2></div>
-          <button id="close-workspace" class="secondary-button">Back to projects</button>
-        </div>
-
-        <div class="page-navigation page-picker-bar">
-          <label class="page-select-label">အခန်း / စာမျက်နှာ ရွေးရန်
-            <select id="page-select" disabled><option value="">စာမျက်နှာ မရှိသေးပါ</option></select>
-          </label>
-          <div class="page-counter"><strong id="page-counter">No pages imported</strong><small id="page-file-name">EPUB / CBZ / ZIP / Images</small></div>
-          <div class="page-picker-actions">
-            <button id="page-previous" class="secondary-button" disabled>← ယခင်</button>
-            <button id="page-next" class="secondary-button" disabled>နောက်</button>
+        <header class="workspace-header">
+          <div class="workspace-head-title">
+            <span class="eyebrow">COMIC WORKSPACE</span>
+            <h2 id="workspace-title">Comic project</h2>
           </div>
-        </div>
 
-        <div class="import-actions">
-          <label class="file-picker">EPUB ထည့်ရန်<input id="epub-import-file" type="file" accept=".epub,application/epub+zip"></label>
-          <label class="file-picker">CBZ / ZIP ထည့်ရန်<input id="zip-import-file" type="file" accept=".cbz,.zip,application/zip,application/vnd.comicbook+zip"></label>
-          <label class="file-picker">ပုံများ ထည့်ရန်<input id="images-import-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple></label>
-          <label class="engine-select-label">Export Format<select id="export-format"><option value="cbz">CBZ (Comic Book)</option><option value="epub">EPUB</option><option value="pdf">PDF</option><option value="zip">ZIP (Original image formats)</option><option value="webp">WEBP (Translated images)</option></select></label>
-          <div class="export-destination-control">
-            <button id="choose-export-destination" class="secondary-button" type="button">Export သိမ်းမည့်နေရာ ရွေးရန်</button>
-            <small id="export-destination-label">Default: Project folder</small>
-            <button id="show-export-location" class="secondary-button" type="button" hidden>သိမ်းထားသော Folder ဖွင့်ရန်</button>
-          </div>
-          <details class="compact-settings">
-            <summary>Settings</summary>
-            <div class="compact-settings-content">
-              <label class="engine-select-label">စာသားဖယ်ရှားမော်ဒယ်<select id="inpainting-model"><option value="lama_manga">LaMa Manga (AI)</option><option value="aot_gan">AOT-GAN (AI)</option><option value="opencv_telea">OpenCV Telea (CPU)</option><option value="opencv_ns">OpenCV Navier-Stokes (CPU)</option></select></label>
-              <label id="removal-mode-label" class="engine-select-label">ဖယ်ရှားမည့်စာသား<select id="removal-mode"><option value="speech_text_only" selected>Balloon ထဲက English စာသားသာ (အကြံပြု)</option><option value="all_detected_text">တွေ့ရှိသမျှ စာသားအားလုံး (အဟောင်း)</option></select></label>
-              <label id="mask-padding-label" class="engine-select-label">Mask အပိုချဲ့မှု<select id="mask-padding"><option value="0.00">0% · မချဲ့</option><option value="0.02" selected>2% · အနည်းဆုံး</option><option value="0.04">4% · ပုံမှန်</option><option value="0.06">6% · အလယ်အလတ်</option></select></label>
-              <button id="pipeline-reclean" class="secondary-button" type="button" hidden>Clean ကို Setting အသစ်နဲ့ ပြန်လုပ်ရန်</button>
+          <div class="workspace-head-controls">
+            <div class="workspace-page-nav">
+              <label class="page-select-label">Page
+                <select id="page-select" disabled><option value="">စာမျက်နှာ မရှိသေးပါ</option></select>
+              </label>
+              <strong id="page-counter" class="workspace-page-count">0 / 0</strong>
+              <div class="page-picker-actions">
+                <button id="page-previous" class="secondary-button" disabled>←</button>
+                <button id="page-next" class="secondary-button" disabled>→</button>
+              </div>
             </div>
-          </details>
-          <label class="chapter-label">Chapter ရွေးရန်<select id="pipeline-chapter"><option value="">Chapter မရှိသေးပါ</option></select></label>
-          <button id="add-chapter" class="secondary-button" type="button">＋ Chapter အသစ်</button>
-        </div>
 
-        <div class="process-panel">
+            <label class="chapter-label">Chapter
+              <select id="pipeline-chapter"><option value="">Chapter မရှိသေးပါ</option></select>
+            </label>
+            <button id="add-chapter" class="secondary-button" type="button">＋ Chapter</button>
+
+            <details class="workspace-menu">
+              <summary>Import</summary>
+              <div class="workspace-menu-panel workspace-import-panel">
+                <label class="file-picker">EPUB ထည့်ရန်<input id="epub-import-file" type="file" accept=".epub,application/epub+zip"></label>
+                <label class="file-picker">CBZ / ZIP ထည့်ရန်<input id="zip-import-file" type="file" accept=".cbz,.zip,application/zip,application/vnd.comicbook+zip"></label>
+                <label class="file-picker">ပုံများ ထည့်ရန်<input id="images-import-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple></label>
+              </div>
+            </details>
+
+            <details class="workspace-menu">
+              <summary>Export</summary>
+              <div class="workspace-menu-panel workspace-export-panel">
+                <label class="engine-select-label">Export Format
+                  <select id="export-format"><option value="cbz">CBZ (Comic Book)</option><option value="epub">EPUB</option><option value="pdf">PDF</option><option value="zip">ZIP (Original image formats)</option><option value="webp">WEBP (Translated images)</option></select>
+                </label>
+                <div class="export-destination-control">
+                  <button id="choose-export-destination" class="secondary-button" type="button">သိမ်းမည့်နေရာ ရွေးရန်</button>
+                  <small id="export-destination-label">Default: Project folder</small>
+                  <button id="show-export-location" class="secondary-button" type="button" hidden>သိမ်းထားသော Folder ဖွင့်ရန်</button>
+                </div>
+                <a id="export-download" class="file-download" hidden>ပြီးဆုံးသောဖိုင် Download</a>
+              </div>
+            </details>
+
+            <details class="workspace-menu">
+              <summary>Settings</summary>
+              <div class="workspace-menu-panel workspace-settings-panel">
+                <label class="engine-select-label">စာသားဖယ်ရှားမော်ဒယ်
+                  <select id="inpainting-model"><option value="lama_manga">LaMa Manga (AI)</option><option value="aot_gan">AOT-GAN (AI)</option><option value="opencv_telea">OpenCV Telea (CPU)</option><option value="opencv_ns">OpenCV Navier-Stokes (CPU)</option></select>
+                </label>
+                <label id="removal-mode-label" class="engine-select-label">ဖယ်ရှားမည့်စာသား
+                  <select id="removal-mode"><option value="speech_text_only" selected>Balloon ထဲက English စာသားသာ (အကြံပြု)</option><option value="all_detected_text">တွေ့ရှိသမျှ စာသားအားလုံး (အဟောင်း)</option></select>
+                </label>
+                <label id="mask-padding-label" class="engine-select-label">Mask အပိုချဲ့မှု
+                  <select id="mask-padding"><option value="0.00">0% · မချဲ့</option><option value="0.02" selected>2% · အနည်းဆုံး</option><option value="0.04">4% · ပုံမှန်</option><option value="0.06">6% · အလယ်အလတ်</option></select>
+                </label>
+                <button id="pipeline-reclean" class="secondary-button" type="button" hidden>Clean ကို Setting အသစ်နဲ့ ပြန်လုပ်ရန်</button>
+                <button id="studio-font-refresh" class="secondary-button" type="button">↻ Font စာရင်း ပြန်ယူရန်</button>
+                <section id="typeset-settings-panel" class="manual-settings-panel" hidden>
+                  <h3>Typesetting Settings</h3>
+                  <div class="manual-settings-grid">
+                    <label>System Font<select id="typeset-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label>
+                    <label>Font Size (px)<input id="typeset-font-size" type="number" min="14" max="120" step="1" value="42"></label>
+                    <label>စာသားပုံစံ<select id="typeset-style"><option value="original_bubble">Original Bubble</option><option value="professional">Professional</option></select></label>
+                    <label>Text Alignment<select id="typeset-alignment"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label>
+                    <label>Bubble Padding (%)<input id="typeset-padding" type="number" min="0" max="25" step="1" value="7"></label>
+                    <label>Letter Spacing (%)<input id="typeset-line-spacing" type="number" min="80" max="180" step="5" value="100"></label>
+                    <label>Outline Width (px)<input id="typeset-outline-width" type="number" min="0" max="8" step="1" value="2"></label>
+                    <label>Text Color<input id="typeset-text-color" type="color" value="#171717"></label>
+                    <label>Outline Color<input id="typeset-outline-color" type="color" value="#ffffff"></label>
+                  </div>
+                  <p class="settings-hint">Setting ပြောင်းပြီးနောက် Preview ပြန်ဆွဲပါ။</p>
+                </section>
+              </div>
+            </details>
+
+            <details class="workspace-menu">
+              <summary>Tools</summary>
+              <div class="workspace-menu-panel workspace-tools-panel">
+                <button id="pipeline-run-visible" class="secondary-button" type="button">လက်ရှိပုံ Auto ပြန်လုပ်ရန်</button>
+                <button id="pipeline-save-page" class="secondary-button" type="button" disabled>ဒီပုံကို WEBP Export</button>
+                <button id="studio-render-preview" class="secondary-button studio-render-preview" type="button">Preview ပြန်ဆွဲရန်</button>
+                <details class="advanced-editor">
+                  <summary>အသေးစိတ်ပြင်ဆင်ရန် (Advanced JSON)</summary>
+                  <div class="pipeline-editors">
+                    <label>အဆင့် Input (JSON)<textarea id="pipeline-input" spellcheck="false">{}</textarea></label>
+                    <label>အဆင့် Output (JSON)<textarea id="pipeline-output" spellcheck="false">{}</textarea></label>
+                  </div>
+                </details>
+              </div>
+            </details>
+
+            <details class="workspace-menu compact-log">
+              <summary>Log</summary>
+              <div class="workspace-menu-panel workspace-log-panel">
+                <section class="auto-run-log-panel">
+                  <div class="auto-run-log-heading"><strong>Auto Run Log</strong><button id="clear-auto-log" class="secondary-button" type="button">Clear</button></div>
+                  <pre id="auto-run-log" role="log" aria-live="polite">Auto Run မစရသေးပါ။</pre>
+                </section>
+              </div>
+            </details>
+
+            <button id="close-workspace" class="secondary-button workspace-back-button">Back to projects</button>
+          </div>
+        </header>
+
+        <section class="process-panel workspace-process-panel">
           <div class="process-heading"><div><span class="eyebrow">LIVE PROCESS</span><strong id="process-status">ဖိုင် Import လုပ်ပြီး စတင်နိုင်ပါပြီ။</strong></div><strong id="process-percent">0%</strong></div>
           <div class="progress-track"><div id="process-progress" class="progress-fill"></div></div>
           <div class="process-meta"><span id="process-step">အဆင့် — မစရသေးပါ</span><span id="process-page">စာမျက်နှာ —</span></div>
           <div class="process-controls">
-            <button id="pipeline-auto" class="primary-button">အလိုအလျောက် အားလုံးလုပ်ရန်</button>
+            <button id="pipeline-auto" class="primary-button">Auto All</button>
             <button id="pipeline-pause" class="secondary-button" disabled>Pause</button>
-            <button id="pipeline-stop" class="secondary-button" disabled>ရပ်ရန်</button>
+            <button id="pipeline-stop" class="secondary-button" disabled>Stop</button>
           </div>
-        </div>
+        </section>
 
-        <div class="stage-workspace">
-          <div class="stage-sidebar">
-            <h3>လုပ်ဆောင်မည့်အဆင့်</h3>
+        <div class="stage-workspace workspace-stage-workspace">
+          <div class="stage-sidebar" hidden>
             <div class="pipeline-stage-list" id="pipeline-stage-list"></div>
-            <div class="pipeline-manual-actions" hidden>
+            <div class="pipeline-manual-actions">
               <button id="pipeline-run" class="primary-button">လက်ရှိစာမျက်နှာကို Auto ပြန်လုပ်ရန်</button>
               <button id="pipeline-save" class="secondary-button">Project Save / Export</button>
               <button id="pipeline-next" class="secondary-button">Manual Edit →</button>
             </div>
           </div>
+
           <div class="stage-main">
             <section id="manual-studio" class="manual-studio">
-          <nav class="studio-menu"><button type="button" data-studio-stage="extract_translate">01 · Auto Processing (OCR + Translate + Clean + Typeset)</button><button type="button" data-studio-stage="layout">04 · Manual Review & Free Edit</button></nav><div class="studio-toolbar"><div><span class="eyebrow">MANUAL COMIC EDITING STUDIO</span><strong>စာသားနှင့် ဘာသာပြန်ကို ပုံပေါ်မှာ တိုက်ရိုက်ပြင်ဆင်ရန်</strong></div><div class="studio-toolbar-actions"><button id="pipeline-run-visible" class="secondary-button" type="button">လက်ရှိပုံ Auto ပြန်လုပ်ရန်</button><button id="pipeline-save-visible" class="primary-button" type="button">💾 Save ပြင်ဆင်ချက်များ / Project Export</button><button id="pipeline-save-page" class="secondary-button" type="button" disabled>ဒီပုံကို WEBP Export</button><button id="studio-render-preview" class="secondary-button studio-render-preview" type="button">Preview ပြန်ဆွဲရန်</button><button id="studio-fit" class="secondary-button" type="button">Fit</button><button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button><button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button></div></div>
-          <div class="studio-layout">
-            <aside class="studio-pairs"><div class="studio-panel-heading">စာသားအတွဲ Workspace <small id="studio-pair-count">0</small></div><div id="studio-pair-list" class="studio-pair-list"><p class="studio-empty">OCR ပြီးနောက် စာသားအတွဲများ ပေါ်လာပါမည်။</p></div></aside>
-            <section class="studio-preview-columns">
-              <div class="preview-mode-switch" role="group" aria-label="Preview mode">
-                <button type="button" class="preview-mode-button" data-preview-mode="input">Original</button>
-                <button type="button" class="preview-mode-button active" data-preview-mode="output">Output / Edit</button>
+              <nav class="studio-menu">
+                <button type="button" data-studio-stage="extract_translate">01 · Auto Processing</button>
+                <button type="button" data-studio-stage="layout">04 · Manual Review / Edit</button>
+              </nav>
+
+              <div class="studio-toolbar workspace-edit-toolbar">
+                <div class="workspace-edit-title"><span class="eyebrow">EDIT WORKSPACE</span><strong>စာသားကို ရွေးပြီး ပြင်ဆင်ပါ</strong></div>
+                <div class="studio-toolbar-actions workspace-primary-actions">
+                  <button id="pipeline-save-visible" class="primary-button" type="button">💾 Save / Project Export</button>
+                  <button id="studio-undo" class="secondary-button" type="button" disabled>Undo</button>
+                  <button id="studio-redo" class="secondary-button" type="button" disabled>Redo</button>
+                </div>
               </div>
-              <div class="studio-canvas-panel studio-input-canvas" data-preview-panel="input" hidden><div class="studio-canvas-heading"><strong>Original Preview · မူရင်းပုံ</strong></div><div class="zoom-tools"><button type="button" data-zoom="out" data-target="input">−</button><button type="button" data-zoom="reset" data-target="input">Fit</button><button type="button" data-zoom="in" data-target="input">＋</button><span id="input-zoom-label">100%</span></div><div class="zoom-viewport" id="input-zoom-viewport"><img id="pipeline-input-image" alt="Original imported page" hidden><p id="pipeline-input-empty" class="preview-empty">မူရင်းပုံ မရှိသေးပါ</p></div></div>
-              <div class="studio-canvas-panel studio-output-canvas" data-preview-panel="output"><div class="studio-canvas-heading"><strong>Output Preview · တိုက်ရိုက်ပြင်ဆင်ရန်</strong><small>ပုံပေါ်မှာ စာသားကို ဆွဲရွှေ့၊ အရွယ်အစားညှိနိုင်ပါတယ်။</small></div><div class="zoom-tools"><button type="button" data-zoom="out" data-target="output">−</button><button type="button" data-zoom="reset" data-target="output">Fit</button><button type="button" data-zoom="in" data-target="output">＋</button><span id="output-zoom-label">100%</span></div><div class="zoom-viewport" id="output-zoom-viewport"><img id="pipeline-output-image" alt="Editable output preview" hidden><div id="typeset-drag-overlay" class="typeset-drag-overlay" hidden></div><p id="pipeline-output-empty" class="preview-empty">Output preview မရှိသေးပါ</p></div></div>
+
+              <div class="studio-layout workspace-edit-grid">
+                <aside class="studio-pairs">
+                  <div class="studio-panel-heading">စာသားအတွဲ <small id="studio-pair-count">0</small></div>
+                  <div id="studio-pair-list" class="studio-pair-list"><p class="studio-empty">OCR ပြီးနောက် စာသားအတွဲများ ပေါ်လာပါမည်။</p></div>
+                </aside>
+
+                <section class="studio-preview-columns workspace-preview">
+                  <div class="preview-mode-switch" role="group" aria-label="Preview mode">
+                    <button type="button" class="preview-mode-button" data-preview-mode="input">Original</button>
+                    <button type="button" class="preview-mode-button active" data-preview-mode="output" aria-pressed="true">Output / Edit</button>
+                    <button id="studio-fit" class="secondary-button preview-fit-button" type="button">Fit</button>
+                  </div>
+                  <div class="studio-canvas-panel studio-input-canvas" data-preview-panel="input" hidden>
+                    <div class="studio-canvas-heading"><strong>Original Preview · မူရင်းပုံ</strong></div>
+                    <div class="zoom-tools"><button type="button" data-zoom="out" data-target="input">−</button><button type="button" data-zoom="reset" data-target="input">Fit</button><button type="button" data-zoom="in" data-target="input">＋</button><span id="input-zoom-label">100%</span></div>
+                    <div class="zoom-viewport" id="input-zoom-viewport"><img id="pipeline-input-image" alt="Original imported page" hidden><p id="pipeline-input-empty" class="preview-empty">မူရင်းပုံ မရှိသေးပါ</p></div>
+                  </div>
+                  <div class="studio-canvas-panel studio-output-canvas" data-preview-panel="output">
+                    <div class="studio-canvas-heading"><strong>Output Preview · စာသားပြင်ဆင်ရန်</strong><small>မြန်မာစာသားကို ရွေးပြီး ဆွဲရွှေ့နိုင်ပါတယ်။</small></div>
+                    <div class="zoom-tools"><button type="button" data-zoom="out" data-target="output">−</button><button type="button" data-zoom="reset" data-target="output">Fit</button><button type="button" data-zoom="in" data-target="output">＋</button><span id="output-zoom-label">100%</span></div>
+                    <div class="zoom-viewport" id="output-zoom-viewport"><img id="pipeline-output-image" alt="Editable output preview" hidden><div id="typeset-drag-overlay" class="typeset-drag-overlay" hidden></div><p id="pipeline-output-empty" class="preview-empty">Output preview မရှိသေးပါ</p></div>
+                  </div>
+                </section>
+
+                <aside class="studio-inspector">
+                  <div class="studio-panel-heading">စာသားပြင်ဆင်ရန် <small id="studio-selected-label">မရွေးရသေးပါ</small></div>
+                  <label>မူရင်းစာသား<textarea id="studio-source-text" rows="4" placeholder="မူရင်းစာသားကို ပြင်ရန်"></textarea></label>
+                  <label>မြန်မာဘာသာပြန်<textarea id="studio-translation-text" rows="7" placeholder="မြန်မာစာကို ပြင်ရန်"></textarea></label>
+                  <div class="studio-font-control">
+                    <label>Font Family<select id="studio-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label>
+                    <label>Font Size<input id="studio-font-size" type="number" min="14" max="160" value="42"></label>
+                  </div>
+                  <details class="bubble-geometry-editor">
+                    <summary>Bubble တည်နေရာ / အရွယ်အစား</summary>
+                    <p class="settings-hint">X / Y / Width / Height တန်ဖိုးများကို တိတိကျကျ ပြင်နိုင်ပါတယ်။</p>
+                    <div id="bubble-geometry-list" class="bubble-geometry-list"></div>
+                  </details>
+                  <p class="settings-hint">စာသားပြင်ပြီးနောက် ပုံပေါ်မှာ ချက်ချင်းမြင်ရပြီး Save လုပ်နိုင်ပါတယ်။</p>
+                </aside>
+              </div>
             </section>
-            <aside class="studio-inspector"><div class="studio-panel-heading">ရွေးထားသော စာသားအတွဲ <small id="studio-selected-label">မရွေးရသေးပါ</small></div><label>မူရင်းစာသား<textarea id="studio-source-text" rows="3" placeholder="မူရင်းစာသားကို ပြင်ရန်"></textarea></label><label>မြန်မာဘာသာပြန်<textarea id="studio-translation-text" rows="5" placeholder="မြန်မာစာကို ပြင်ရန်"></textarea></label><div class="studio-font-control"><label>Font Family<select id="studio-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label><label>Font Size<input id="studio-font-size" type="number" min="14" max="160" value="42"></label></div><button id="studio-font-refresh" class="secondary-button studio-font-refresh" type="button">↻ Font စာရင်း ပြန်ယူရန်</button><details class="bubble-geometry-editor"><summary>Bubble တစ်ခုချင်းစီရဲ့ တည်နေရာနဲ့ အရွယ်အစား ချိန်ရန်</summary><p class="settings-hint">ပုံပေါ်က စာသားထည့်မယ့် ဧရိယာကို X / Y / Width / Height နဲ့ တိတိကျကျညှိနိုင်ပါတယ်။ Zoom နဲ့တွဲပြီး ချိန်ပါ။</p><div id="bubble-geometry-list" class="bubble-geometry-list"></div></details><p class="settings-hint">ပြင်ဆင်ချက်များကို Typeset Run လုပ်သည့်အခါ ပုံဖိုင်ထဲသို့ တကယ်ရေးဆွဲပါမည်။</p></aside>
-          </div>
-        </section>
-            
-            <div class="workspace-utility-row">
-            <section id="typeset-settings-panel" class="manual-settings-panel" hidden>
-              <h3>အဆင့် ၄ · Manual Review & Free Edit</h3>
-              <div class="manual-settings-grid">
-                <label>System Font<select id="typeset-font-family"><option value="Noto Sans Myanmar">Noto Sans Myanmar</option></select></label>
-                <label>Font Size (px)<input id="typeset-font-size" type="number" min="14" max="120" step="1" value="42"></label>
-                <label>စာသားပုံစံ<select id="typeset-style"><option value="original_bubble">Original Bubble</option><option value="professional">Professional</option></select></label>
-                <label>Text Alignment<select id="typeset-alignment"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label>
-                <label>Bubble Padding (%)<input id="typeset-padding" type="number" min="0" max="25" step="1" value="7"></label>
-                <label>Letter Spacing (%)<input id="typeset-line-spacing" type="number" min="80" max="180" step="5" value="100"></label>
-                <label>Outline Width (px)<input id="typeset-outline-width" type="number" min="0" max="8" step="1" value="2"></label>
-                <label>Text Color<input id="typeset-text-color" type="color" value="#171717"></label>
-                <label>Outline Color<input id="typeset-outline-color" type="color" value="#ffffff"></label>
-              </div>
-              <p class="settings-hint">Font စာရင်းမှာ Windows မှာ install လုပ်ထားတဲ့ font များကို ဖော်ပြပေးမယ်။ Setting ပြောင်းပြီး Run လုပ်ပါ။</p>
-              
-            </section>
-            <p id="pipeline-message" class="ocr-message">EPUB / ZIP / ပုံ Import လုပ်ပြီးနောက် Auto Run သို့မဟုတ် Manual ကိုရွေးနိုင်ပါတယ်။</p>
-            <a id="export-download" class="file-download" hidden>ပြီးဆုံးသောဖိုင် Download</a>
-            <details class="compact-log"><summary>Log</summary><section class="auto-run-log-panel"><div class="auto-run-log-heading"><strong>Auto Run Log</strong><button id="clear-auto-log" class="secondary-button" type="button">Clear Log</button></div><pre id="auto-run-log" role="log" aria-live="polite">Auto Run မစရသေးပါ။</pre></section></details>
-            <details class="advanced-editor">
-              <summary>အသေးစိတ်ပြင်ဆင်ရန် (Advanced)</summary>
-              <div class="pipeline-editors">
-                <label>အဆင့် Input (JSON)<textarea id="pipeline-input" spellcheck="false">{}</textarea></label>
-                <label>အဆင့် Output (JSON)<textarea id="pipeline-output" spellcheck="false">{}</textarea></label>
-              </div>
-            </details>
-            </div>
           </div>
         </div>
+        <p id="pipeline-message" class="workspace-status" aria-live="polite">EPUB / ZIP / ပုံ Import လုပ်ပြီးနောက် Auto Run သို့မဟုတ် Manual ကိုရွေးနိုင်ပါတယ်။</p>
       </section>
       <section class="info-grid">
         <article class="info-card"><span class="card-label">TRANSLATION ENGINE</span><h3>Gemini 3.1 Flash-Lite</h3><p>Primary model with Gemini 3.5 Flash-Lite quota fallback.</p><span class="tag">Next stage</span></article>
