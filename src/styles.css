@@ -659,13 +659,14 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
     overflow: hidden !important;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto !important;
     grid-template-areas:
       "projecthead"
       "pagebar"
       "importbar"
       "process"
-      "studio" !important;
+      "studio"
+      "workspacefooter" !important;
     gap: 8px !important;
     padding: 0 !important;
   }
@@ -712,6 +713,42 @@ body.project-open #manual-studio .studio-toolbar-actions #studio-render-preview{
   }
   body.project-open .process-heading { margin-bottom: 5px !important; }
   body.project-open .process-controls { margin-top: 6px !important; }
+  body.project-open .workspace-utility-row {
+    grid-area: workspacefooter !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto minmax(220px, 30%) auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 34px !important;
+    max-height: 76px !important;
+    overflow: hidden !important;
+  }
+  body.project-open .workspace-utility-row #pipeline-message {
+    margin: 0 !important;
+    max-height: 48px !important;
+    overflow: auto !important;
+    font-size: 10px !important;
+  }
+  body.project-open .workspace-utility-row .auto-run-log-panel {
+    max-height: 64px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 4px 7px !important;
+    overflow: hidden !important;
+  }
+  body.project-open .workspace-utility-row .auto-run-log-panel pre {
+    max-height: 34px !important;
+    overflow: auto !important;
+    margin: 2px 0 0 !important;
+  }
+  body.project-open .workspace-utility-row .advanced-editor {
+    max-height: 64px !important;
+    overflow: auto !important;
+    margin: 0 !important;
+  }
+  body.project-open .workspace-utility-row #typeset-settings-panel[hidden] {
+    display: none !important;
+  }
   body.project-open #pipeline-workbench > .stage-workspace {
     grid-area: studio !important;
     display: contents !important;
