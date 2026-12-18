@@ -180,7 +180,11 @@
       const objectUrl = URL.createObjectURL(blob);
       if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
       image.dataset.previewObjectUrl = objectUrl;
-      image.style.width = (100 * (zoomLevels[imageId.includes("input") ? "input" : "output"] || 1)) + "%";
+      image.style.width = "auto";
+      image.style.height = "100%";
+      image.style.maxWidth = "100%";
+      image.style.maxHeight = "100%";
+      image.style.transform = "none";
       image.onload = () => { if (imageId === "pipeline-output-image") renderDraggableBubbles(); };
       image.src = objectUrl;
       image.hidden = false;
@@ -196,8 +200,22 @@
   function setZoom(target, value) {
     zoomLevels[target] = Math.max(0.25, Math.min(4, value));
     const image = $(target === "input" ? "pipeline-input-image" : "pipeline-output-image");
-    image.style.transform = "none";
-    image.style.width = (100 * zoomLevels[target]) + "%";
+    const viewport = $(target + "-zoom-viewport");
+    if (zoomLevels[target] === 1) {
+      image.style.width = "auto";
+      image.style.height = "100%";
+      image.style.maxWidth = "100%";
+      image.style.maxHeight = "100%";
+      image.style.transform = "none";
+      if (viewport) viewport.style.overflow = "hidden";
+    } else {
+      image.style.width = (100 * zoomLevels[target]) + "%";
+      image.style.height = "auto";
+      image.style.maxWidth = "none";
+      image.style.maxHeight = "none";
+      image.style.transform = "none";
+      if (viewport) viewport.style.overflow = "auto";
+    }
     $("" + target + "-zoom-label").textContent = Math.round(zoomLevels[target] * 100) + "%";
     if (target === "output" && current === "layout") renderDraggableBubbles();
   }
