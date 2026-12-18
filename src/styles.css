@@ -834,7 +834,9 @@ body.project-open #manual-studio .typeset-drag-box.free-layout-box {
   font-weight: 600 !important;
   line-height: 1.2 !important;
   white-space: pre-wrap !important;
-  overflow-wrap: anywhere !important;
+  box-sizing: border-box !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
   overflow: hidden !important;
   pointer-events: auto !important;
   cursor: move !important;
