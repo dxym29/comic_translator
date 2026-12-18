@@ -908,7 +908,7 @@ body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
 }
 
 /* Menus close one another and dismiss on outside click. */
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   body.project-open #pipeline-workbench { overflow: auto !important; }
   .workspace-header { height: auto; flex-basis: auto; flex-wrap: wrap; padding-bottom: 8px; }
   .workspace-head-title { flex-basis: 100%; }
@@ -934,4 +934,118 @@ body.project-open #manual-studio .studio-inspector .bubble-geometry-editor {
 @media (min-width: 1001px) and (max-height: 760px) {
   body.project-open #manual-studio .studio-inspector textarea { height: clamp(70px, 12vh, 110px) !important; min-height: 70px !important; }
   body.project-open #manual-studio .studio-inspector #studio-translation-text { height: clamp(90px, 16vh, 150px) !important; min-height: 90px !important; }
+}
+
+
+/* Preview-first refinement: compact process controls and use the full canvas. */
+@media (min-width: 901px) {
+  body.project-open .workspace-process-panel {
+    display: flex !important;
+    flex: 0 0 34px !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 3px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+  body.project-open .workspace-process-panel .process-heading {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    order: 1 !important;
+    align-items: center !important;
+    margin: 0 !important;
+  }
+  body.project-open .workspace-process-panel .process-heading > div,
+  body.project-open .workspace-process-panel .progress-track,
+  body.project-open .workspace-process-panel .process-meta {
+    display: none !important;
+  }
+  body.project-open .workspace-process-panel #process-percent {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 48px !important;
+    color: #e9c58b !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  body.project-open .workspace-process-panel .process-controls {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    order: 2 !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+  body.project-open .workspace-process-panel .process-controls button {
+    min-width: 62px !important;
+    min-height: 30px !important;
+    margin: 0 !important;
+    padding: 5px 11px !important;
+    font-size: 10px !important;
+  }
+
+  /* Give the central image more horizontal space. */
+  body.project-open #manual-studio .studio-layout.workspace-edit-grid {
+    grid-template-columns: minmax(155px, 15vw) minmax(0, 1fr) minmax(285px, 22vw) !important;
+    gap: 6px !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns.workspace-preview {
+    grid-template-rows: 28px minmax(0, 1fr) !important;
+    gap: 3px !important;
+  }
+  body.project-open #manual-studio .preview-mode-switch {
+    min-height: 28px !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns > .studio-canvas-panel {
+    padding: 3px !important;
+  }
+  /* The tab strip already has Fit; reclaim the title and duplicated zoom row. */
+  body.project-open #manual-studio .studio-canvas-heading,
+  body.project-open #manual-studio .studio-preview-columns .zoom-tools {
+    display: none !important;
+  }
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 5px !important;
+    overflow: hidden !important;
+    background: #090d13 !important;
+  }
+  /* Let the image element hug the actual bitmap, not the whole empty box.
+     A portrait page uses the full available height; a wide page uses the full width. */
+  body.project-open #manual-studio .studio-preview-columns .zoom-viewport > img {
+    display: block !important;
+    flex: 0 1 auto !important;
+    align-self: center !important;
+    width: auto !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: auto !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+  body.project-open #manual-studio #typeset-drag-overlay {
+    pointer-events: none !important;
+  }
 }
