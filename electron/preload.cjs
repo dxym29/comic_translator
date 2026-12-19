@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld("comicTranslator", {
   chooseWebpDirectory: () => ipcRenderer.invoke("comic:choose-webp-directory"),
   writeWebpFile: (filePath, bytes) => ipcRenderer.invoke("comic:write-webp-file", filePath, bytes),
   writeWebpInDirectory: (directoryPath, fileName, bytes) => ipcRenderer.invoke("comic:write-webp-in-directory", directoryPath, fileName, bytes),
-  showExportInFolder: (filePath) => ipcRenderer.invoke("comic:show-export-in-folder", filePath)
+  showExportInFolder: (filePath) => ipcRenderer.invoke("comic:show-export-in-folder", filePath),
+  openExportDirectory: (directoryPath) => ipcRenderer.invoke("comic:open-export-directory", directoryPath)
 });
