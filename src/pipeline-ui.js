@@ -1240,8 +1240,14 @@
     } catch (error) { message("Export destination မရွေးနိုင်ပါ — " + error.message, true); }
   });
   $("show-export-location").addEventListener("click", () => {
-    const filePath = $("show-export-location").dataset.filePath;
-    if (filePath) window.comicTranslator.showExportInFolder(filePath);
+    const button = $("show-export-location");
+    const filePath = button.dataset.filePath;
+    if (!filePath) return;
+    if (button.dataset.isDirectory === "true" && window.comicTranslator.openExportDirectory) {
+      window.comicTranslator.openExportDirectory(filePath);
+    } else {
+      window.comicTranslator.showExportInFolder(filePath);
+    }
   });
   $("images-import-file").addEventListener("change", event => importFiles(event.target, "images"));
   $("page-previous").addEventListener("click", () => changePage(-1).catch(error => message(error.message, true)));
@@ -1502,8 +1508,9 @@
         progress(completed, pages.length, "Chapter WEBP Export လုပ်နေသည် — " + completed + " / " + pages.length, "WEBP Export", i + 1);
       }
       message("Chapter WEBP Export ပြီးပါပြီ — " + completed + " ပုံကို " + directory + " ထဲ သိမ်းပြီးပါပြီ။");
-      if (window.comicTranslator.showExportInFolder) {
+      if (window.comicTranslator.openExportDirectory) {
         $("show-export-location").dataset.filePath = directory;
+        $("show-export-location").dataset.isDirectory = "true";
         $("show-export-location").hidden = false;
       }
     } finally {
