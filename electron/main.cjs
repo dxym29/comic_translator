@@ -81,6 +81,16 @@ ipcMain.handle("comic:choose-webp-path", async (event, defaultName) => {
   return result.canceled ? null : result.filePath;
 });
 
+ipcMain.handle("comic:choose-webp-directory", async (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(owner, {
+    title: "Choose folder for chapter WEBP images",
+    buttonLabel: "Export WEBP files here",
+    properties: ["openDirectory", "createDirectory"]
+  });
+  return result.canceled || !result.filePaths?.[0] ? null : result.filePaths[0];
+});
+
 ipcMain.handle("comic:write-webp-file", async (_event, filePath, bytes) => {
   if (typeof filePath !== "string" || !filePath.trim() || !filePath.toLowerCase().endsWith(".webp")) {
     throw new Error("Invalid WEBP destination.");
