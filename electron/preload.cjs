@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld("comicTranslator", {
   getProject: (id) => request("/api/v1/projects/" + encodeURIComponent(id)),
   chooseExportPath: (options) => ipcRenderer.invoke("comic:choose-export-path", options),
   chooseWebpPath: (defaultName) => ipcRenderer.invoke("comic:choose-webp-path", defaultName),
+  chooseWebpDirectory: () => ipcRenderer.invoke("comic:choose-webp-directory"),
   writeWebpFile: (filePath, bytes) => ipcRenderer.invoke("comic:write-webp-file", filePath, bytes),
+  writeWebpInDirectory: (directoryPath, fileName, bytes) => ipcRenderer.invoke("comic:write-webp-in-directory", directoryPath, fileName, bytes),
   showExportInFolder: (filePath) => ipcRenderer.invoke("comic:show-export-in-folder", filePath)
 });
