@@ -144,6 +144,13 @@ ipcMain.handle("comic:write-webp-in-directory", async (_event, directoryPath, fi
   return { filePath, size: saved.size };
 });
 
+ipcMain.handle("comic:open-export-directory", async (_event, directoryPath) => {
+  if (typeof directoryPath !== "string" || !directoryPath.trim()) return false;
+  const error = await shell.openPath(directoryPath);
+  if (error) throw new Error(error);
+  return true;
+});
+
 ipcMain.handle("comic:show-export-in-folder", (event, filePath) => {
   if (typeof filePath !== "string" || !filePath.trim()) return false;
   shell.showItemInFolder(filePath);
