@@ -256,11 +256,28 @@ def render_page(image_path: str, regions: list[dict], output_path: str,
         text = str(item.get("translated_text", "")).strip()
         if not text:
             continue
-        x = int(item.get("x", 0))
-        y = int(item.get("y", 0))
-        w = int(item.get("width", 0))
-        h = int(item.get("height", 0))
-        if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width or y + h > height:
+        # Manual Studio geometry is preferred, but older/stale drafts can
+        # contain empty or out-of-bounds x/y/width/height values. In that case
+        # fall back to the original OCR bubble rectangle instead of silently
+        # dropping every translated region during chapter-wide Save / Export.
+        def valid_box(box):
+            bx, by, bw, bh = box
+            return (bw >= 4 and bh >= 4 and bx >= 0 and by >= 0
+                    and bx + bw <= width and by + bh <= height)
+
+        manual_box = (
+            int(item.get("x") or 0), int(item.get("y") or 0),
+            int(item.get("width") or 0), int(item.get("height") or 0),
+        )
+        original_box = (
+            int(item.get("bubble_x") or 0), int(item.get("bubble_y") or 0),
+            int(item.get("bubble_width") or 0), int(item.get("bubble_height") or 0),
+        )
+        if valid_box(manual_box):
+            x, y, w, h = manual_box
+        elif valid_box(original_box):
+            x, y, w, h = original_box
+        else:
             continue
 
         # Apply proportional inner margins independently on each axis. The old
