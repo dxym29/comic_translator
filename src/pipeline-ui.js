@@ -1408,6 +1408,9 @@
   }
 
   async function waitForPreviewImage(image) {
+    if (typeof image.decode === "function") {
+      try { await image.decode(); } catch {}
+    }
     if (image.complete && image.naturalWidth > 0) return;
     await new Promise((resolve, reject) => {
       image.addEventListener("load", resolve, { once: true });
