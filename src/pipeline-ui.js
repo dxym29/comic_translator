@@ -901,6 +901,8 @@
     $("pipeline-run").disabled = running || !page();
     $("pipeline-save").disabled = running || !page();
     $("pipeline-save-page").disabled = running || !page();
+    const chapterExportButton = $("pipeline-export-chapter-webp");
+    if (chapterExportButton) chapterExportButton.disabled = running || !pages.length;
     $("pipeline-next").disabled = running || !page() || current === "layout";
   }
   let loadedProjectId = "";
@@ -1397,6 +1399,125 @@
       context.restore();
     }
   }
+
+  async function waitForPreviewImage(image) {
+    if (image.complete && image.naturalWidth > 0) return;
+    await new Promise((resolve, reject) => {
+      image.addEventListener("load", resolve, { once: true });
+      image.addEventListener("error", () => reject(new Error("Preview ပုံကို မဖွင့်နိုင်ပါ။")), { once: true });
+    });
+    if (!image.naturalWidth) throw new Error("Preview ပုံအရွယ်အစား မမှန်ပါ။");
+  }
+
+  async function exportChapterWebp() {
+    const button = $("pipeline-export-chapter-webp");
+    if (!pages.length || running) return;
+    if (!window.comicTranslator?.chooseWebpDirectory || !window.comicTranslator?.writeWebpInDirectory) {
+      throw new Error("Chapter WEBP folder export ကို Desktop App မှာသာ အသုံးပြုနိုင်ပါတယ်။");
+    }
+    rememberStageDraft(current);
+    pageHistories.set(historyKey(pageIndex), { ...history });
+    const originalIndex = pageIndex;
+    const originalCurrent = current;
+    const originalHistory = history;
+    const directory = await window.comicTranslator.chooseWebpDirectory();
+    if (!directory) return;
+    button.disabled = true;
+    let completed = 0;
+    const usedNames = new Set();
+    try {
+      for (let i = 0; i < pages.length; i++) {
+        pageIndex = i;
+        await loadPageHistory();
+        current = "layout";
+        const savedDraft = stageDrafts.get(draftKey("layout", i));
+        const layoutInput = savedDraft?.input?.regions?.length
+          ? savedDraft.input
+          : (history.layout?.input?.regions?.length ? history.layout.input : defaultInput("layout"));
+        const hasManualText = Array.isArray(layoutInput?.regions) && layoutInput.regions.some(region => String(region.translated_text || "").trim());
+        const cleanPath = layoutInput?.image_path || history.remove?.output?.image_path ||
+          history.extract?.output?.image_path || page()?.image_path || "";
+        const sourcePath = hasManualText
+          ? cleanPath
+          : (history.typeset?.output?.image_path || cleanPath);
+        if (!sourcePath) throw new Error("စာမျက်နှာ " + (i + 1) + " ရဲ့ မူရင်းပုံဖိုင် မတွေ့ပါ။");
+
+        if (hasManualText) {
+          $("pipeline-input").value = json(layoutInput);
+          $("pipeline-output").value = json(history.layout?.output || {});
+          showCurrent();
+          // Rebuild the real editable DOM for this page, then measure the exact
+          // Chromium line wrapping and character positions used by single-page WEBP.
+          await setPreview("pipeline-output-image", "pipeline-output-empty", sourcePath, "Output preview မရှိသေးပါ");
+          await waitForPreviewImage($("pipeline-output-image"));
+          if (document.fonts?.ready) await document.fonts.ready;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          renderDraggableBubbles();
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const persistOutput = history.layout?.output || { image_path: sourcePath, regions: layoutInput.regions };
+          await request("/api/v1/projects/" + encodeURIComponent(projectId()) +
+            "/pipeline/layout/output?chapter_id=" + encodeURIComponent(pageChapter(i)), {
+              method: "PUT",
+              body: JSON.stringify({ input: layoutInput, output: persistOutput })
+            });
+          stageDrafts.set(draftKey("layout", i), { input: layoutInput, output: persistOutput });
+        }
+
+        const response = await fetch(api + "/api/v1/projects/" + encodeURIComponent(projectId()) +
+          "/page-file?path=" + encodeURIComponent(sourcePath), { cache: "no-store" });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.detail || ("စာမျက်နှာ " + (i + 1) + " ကို ဖတ်မရပါ။"));
+        }
+        const bitmap = await createImageBitmap(await response.blob());
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d");
+        if (!context) { bitmap.close(); throw new Error("Canvas ကို ဖန်တီးမရပါ။"); }
+        context.drawImage(bitmap, 0, 0);
+        if (hasManualText) await drawManualPreviewText(context, bitmap, layoutInput);
+        bitmap.close();
+        const webpBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.90));
+        if (!webpBlob) throw new Error("စာမျက်နှာ " + (i + 1) + " ကို WEBP ပြောင်းမရပါ။");
+
+        const originalName = String(page()?.filename || page()?.source_member || ("page-" + String(i + 1).padStart(3, "0")));
+        let fileName = originalName.split(/[\\/]/).pop().replace(/\.[^.]+$/, "") || ("page-" + (i + 1));
+        fileName = fileName.replace(/[<>:"/\\|?*]/g, "_") + ".webp";
+        if (usedNames.has(fileName.toLowerCase())) {
+          const dot = fileName.lastIndexOf(".");
+          const stem = fileName.slice(0, dot);
+          let suffix = 2;
+          while (usedNames.has((stem + "-" + suffix + ".webp").toLowerCase())) suffix++;
+          fileName = stem + "-" + suffix + ".webp";
+        }
+        usedNames.add(fileName.toLowerCase());
+        const bytes = await webpBlob.arrayBuffer();
+        const saved = await window.comicTranslator.writeWebpInDirectory(directory, fileName, bytes);
+        if (!saved?.filePath || Number(saved.size) !== bytes.byteLength) {
+          throw new Error("စာမျက်နှာ " + (i + 1) + " WEBP ဖိုင် သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။");
+        }
+        completed++;
+        progress(completed, pages.length, "Chapter WEBP Export လုပ်နေသည် — " + completed + " / " + pages.length, "WEBP Export", i + 1);
+      }
+      message("Chapter WEBP Export ပြီးပါပြီ — " + completed + " ပုံကို " + directory + " ထဲ သိမ်းပြီးပါပြီ။");
+      if (window.comicTranslator.showExportInFolder) {
+        $("show-export-location").dataset.filePath = directory;
+        $("show-export-location").hidden = false;
+      }
+    } finally {
+      pageIndex = originalIndex;
+      current = originalCurrent;
+      history = pageHistories.get(historyKey(originalIndex)) || originalHistory;
+      showCurrent();
+      updatePageNavigation();
+      button.disabled = running || !pages.length;
+    }
+  }
+
+  $("pipeline-export-chapter-webp").addEventListener("click", () => {
+    exportChapterWebp().catch(error => message("Chapter WEBP Export မအောင်မြင်ပါ — " + error.message, true));
+  });
 
   $("pipeline-save-page").addEventListener("click", async () => {
     const button = $("pipeline-save-page");
