@@ -1443,9 +1443,10 @@
         if (!sourcePath) throw new Error("စာမျက်နှာ " + (i + 1) + " ရဲ့ မူရင်းပုံဖိုင် မတွေ့ပါ။");
 
         if (hasManualText) {
-          $("pipeline-input").value = json(layoutInput);
           $("pipeline-output").value = json(history.layout?.output || {});
           showCurrent();
+          // showCurrent selects this page stage draft; restore the persisted manual layout input.
+          $("pipeline-input").value = json(layoutInput);
           // Rebuild the real editable DOM for this page, then measure the exact
           // Chromium line wrapping and character positions used by single-page WEBP.
           await setPreview("pipeline-output-image", "pipeline-output-empty", sourcePath, "Output preview မရှိသေးပါ");
