@@ -944,6 +944,7 @@
       link.textContent = (output.format || "ဖိုင်") + " · " + (output.page_count || pages.length) + " မျက်နှာ Download";
     }
     $("show-export-location").hidden = !customDestination;
+    $("show-export-location").dataset.isDirectory = "";
     $("show-export-location").dataset.filePath = customDestination ? output.file_path : "";
   }
   async function runStage(stage = current, options = {}) {
