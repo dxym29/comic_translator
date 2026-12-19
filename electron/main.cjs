@@ -120,6 +120,30 @@ ipcMain.handle("comic:write-webp-file", async (_event, filePath, bytes) => {
   return { filePath, size: saved.size };
 });
 
+ipcMain.handle("comic:write-webp-in-directory", async (_event, directoryPath, fileName, bytes) => {
+  if (typeof directoryPath !== "string" || !directoryPath.trim()) throw new Error("Invalid WEBP folder.");
+  const safeName = path.basename(String(fileName || ""));
+  if (!safeName || safeName !== String(fileName) || !safeName.toLowerCase().endsWith(".webp")) {
+    throw new Error("Invalid WEBP filename.");
+  }
+  let data;
+  if (Buffer.isBuffer(bytes)) data = bytes;
+  else if (bytes instanceof ArrayBuffer) data = Buffer.from(bytes);
+  else if (ArrayBuffer.isView(bytes)) data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  else if (Array.isArray(bytes)) data = Buffer.from(bytes);
+  else if (bytes && bytes.type === "Buffer" && Array.isArray(bytes.data)) data = Buffer.from(bytes.data);
+  else throw new Error("WEBP data ကို Windows သို့ ပို့မရပါ။");
+  if (data.length < 12 || data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP") {
+    throw new Error("ထုတ်လုပ်ထားတဲ့ image data က WEBP ဖိုင်အစစ် မဟုတ်ပါ။");
+  }
+  const filePath = path.join(directoryPath, safeName);
+  const fs = require("node:fs/promises");
+  await fs.writeFile(filePath, data);
+  const saved = await fs.stat(filePath);
+  if (!saved.isFile() || saved.size !== data.length || saved.size < 12) throw new Error("WEBP ဖိုင်ကို disk ထဲ အပြည့်အဝ မရေးနိုင်ပါ။");
+  return { filePath, size: saved.size };
+});
+
 ipcMain.handle("comic:show-export-in-folder", (event, filePath) => {
   if (typeof filePath !== "string" || !filePath.trim()) return false;
   shell.showItemInFolder(filePath);
